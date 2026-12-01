@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canvas Course Backup: save your old Webcourses@UCF courses</title>
+<meta name="description" content="A free app that saves complete copies of your Canvas courses to your own computer before they're deleted.">
+<style>
+  :root {
+    --bg: #f5f4f0; --card: #ffffff; --ink: #1d232a; --muted: #5d6670; --line: #dcdad3;
+    --accent: #165d8c; --accent-dark: #124c73; --accent-soft: #e5f0f7;
+    --ok: #1d7a46; --ok-soft: #e4f4ea; --warn: #8a5a00; --warn-soft: #fdf3dc; --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 17px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.55;
+         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+  header { padding: 44px 0 10px; }
+  h1 { font-size: 2.1rem; margin: 0 0 6px; letter-spacing: -0.015em; line-height: 1.2; }
+  .lede { font-size: 1.15rem; color: var(--muted); margin: 0; }
+  .deadline { background: var(--warn-soft); color: var(--warn); border-radius: var(--radius); padding: 14px 18px;
+              margin: 22px 0 0; font-weight: 600; }
+  .deadline a { color: inherit; }
+  nav.toc { margin: 18px 0 0; font-size: .95rem; color: var(--muted); }
+  nav.toc a { color: var(--accent); margin-right: 14px; white-space: nowrap; }
+  section.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+                 padding: 26px 28px; margin: 22px 0; }
+  h2 { font-size: 1.35rem; margin: 0 0 12px; display: flex; gap: 12px; align-items: center; line-height: 1.25; }
+  .num { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; flex: none;
+         background: var(--accent); color: #fff; font-size: 1rem; }
+  h3 { font-size: 1.05rem; margin: 18px 0 6px; }
+  p { margin: 8px 0; }
+  ol, ul { padding-left: 1.35rem; margin: 8px 0; }
+  li { margin: 6px 0; }
+  a { color: var(--accent); }
+  .btn { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600;
+         padding: 12px 20px; border-radius: 10px; border: 1px solid #b9b6ac; background: #fff; color: var(--ink);
+         font: inherit; font-weight: 600; cursor: pointer; }
+  .btn:hover { background: #f1efe9; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: var(--accent-dark); }
+  .btn.small { padding: 7px 14px; font-size: .92rem; }
+  .btn[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+  .downloads { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0 8px; }
+  .dl { border: 2px solid var(--line); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .dl.mine { border-color: var(--accent); background: var(--accent-soft); }
+  .dl .os { font-size: 1.15rem; font-weight: 700; }
+  .dl .req { color: var(--muted); font-size: .9rem; }
+  .dl .yours { font-size: .8rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
+  .meta { color: var(--muted); font-size: .92rem; }
+  .notice { background: var(--accent-soft); border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
+  .urgent { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 14px; font-weight: 600; margin: 10px 0; }
+  textarea { width: 100%; font: inherit; font-size: .93rem; line-height: 1.45; padding: 10px 12px; margin: 8px 0 6px;
+             border: 1px solid #b9b6ac; border-radius: 8px; background: #fff; color: var(--ink); resize: vertical; }
+  .copied { color: var(--ok); font-weight: 600; margin-left: 8px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .cols > div { min-width: 0; }
+  .pill { display: inline-block; font-size: .78rem; font-weight: 700; padding: 2px 9px; border-radius: 99px;
+          background: var(--accent-soft); color: var(--accent); vertical-align: 2px; margin-left: 6px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: .95rem; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid #eceae4; }
+  th { width: 34%; font-weight: 600; }
+  code { background: #f1efe9; border-radius: 5px; padding: 1px 5px; font-size: .88em; }
+  details { border-bottom: 1px solid #eceae4; padding: 10px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { margin: 8px 0 2px; }
+  footer { color: var(--muted); font-size: .88rem; padding: 10px 0 50px; }
+  :focus-visible { outline: 3px solid #8cc2e6; outline-offset: 2px; }
+  @media (max-width: 680px) {
+    .downloads, .cols { grid-template-columns: 1fr; }
+    section.card { padding: 20px; }
+    h1 { font-size: 1.7rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Canvas Course Backup</h1>
+    <p class="lede">A free app that saves complete copies of your old Webcourses@UCF courses to your own computer before they're deleted.</p>
+    <div class="deadline">
+      Webcourses@UCF deletes academic courses six years after they were last taught, and UCF keeps no copies.
+      The first round, covering courses from Summer 2012 through Fall 2020, is <u>December 17, 2026</u>.
+      (<a href="https://cdl.ucf.edu/webcoursesucf-course-retention-and-deletion-preparation/">UCF's announcement</a>)
+    </div>
+    <nav class="toc" aria-label="On this page">
+      <a href="#token">1. Request a token</a><a href="#download">2. Download</a><a href="#open">3. Open it</a>
+      <a href="#use">4. Back up</a><a href="#help">Help</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="card" id="token">
+      <h2><span class="num">1</span> Request an access token (do this first)</h2>
+      <p>The app needs an <b>access token</b>, a code that lets it see your courses. UCF faculty can't create these
+        themselves, so you request one through a short form. Approval can take a few days.</p>
+      <p class="urgent" id="token-note"></p>
+      <ol>
+        <li><a class="btn primary small" id="token-form" href="#" target="_blank" rel="noopener">Open the access token request form</a>
+          <br><span class="meta">UCF's ServiceNow site. Sign in with your NID.</span></li>
+        <li>Ask for a <b>Canvas access token</b>, and paste this into the description:
+          <textarea id="token-text" readonly rows="8" aria-label="Explanation to paste into the request"></textarea>
+          <button type="button" class="btn small" id="copy">Copy this text</button><span class="copied" id="copied" aria-live="polite"></span></li>
+        <li>When your request is approved, follow UCF's instructions to get the token. Keep it private until you paste it into the app.</li>
+      </ol>
+      <p class="meta">While you wait for approval, you can go ahead and download the app.</p>
+    </section>
+
+    <section class="card" id="download">
+      <h2><span class="num">2</span> Download the app</h2>
+      <p class="notice" id="phone-note" hidden>You're on a phone or tablet. Open this page on the Mac or Windows computer
+        where you want to save your courses. You can email yourself the link.</p>
+      <div class="downloads">
+        <div class="dl" id="dl-mac">
+          <span class="yours" hidden>Your computer</span>
+          <span class="os">Mac</span>
+          <span class="req">macOS 11 or newer · Intel or Apple silicon</span>
+          <a class="btn primary" id="mac-link" href="#">Download for Mac</a>
+          <span class="meta" id="mac-size"></span>
+        </div>
+        <div class="dl" id="dl-win">
+          <span class="yours" hidden>Your computer</span>
+          <span class="os">Windows</span>
+          <span class="req">Windows 10 or 11</span>
+          <a class="btn primary" id="win-link" href="#">Download for Windows</a>
+          <span class="meta" id="win-size"></span>
+        </div>
+      </div>
+      <p class="meta" id="release-line"></p>
+    </section>
+
+    <section class="card" id="open">
+      <h2><span class="num">3</span> Open it the first time</h2>
+      <p>The app isn't from an app store, so your computer asks you to confirm it once. After that it opens normally.</p>
+      <div class="cols">
+        <div id="open-mac">
+          <h3>Mac</h3>
+          <ol>
+            <li>Open your <b>Downloads</b> folder. Your Mac usually unzips the download for you. Double-click <b>Canvas Course Backup</b>.</li>
+            <li>If a message says Apple could not verify it, click <b>Done</b>.</li>
+            <li>Open <b>System Settings → Privacy &amp; Security</b>, scroll down, and click <b>Open Anyway</b> next to
+              Canvas Course Backup. Enter your Mac password if asked, then click <b>Open</b>.
+              <br><span class="meta">On older Macs: Control-click the app, choose Open, then click Open again.</span></li>
+            <li>If asked whether the app may use your <b>Downloads</b> folder, click <b>Allow</b>.</li>
+          </ol>
+        </div>
+        <div id="open-win">
+          <h3>Windows</h3>
+          <ol>
+            <li>Open your <b>Downloads</b> folder and double-click <b>CanvasCourseBackup-Windows</b>.</li>
+            <li>If a blue box says <b>Windows protected your PC</b>, click <b>More info</b>, then <b>Run anyway</b>.</li>
+            <li>If your browser warns that the file isn't commonly downloaded, choose <b>Keep</b>.</li>
+          </ol>
+        </div>
+      </div>
+      <p>A small window will say <i>Canvas Course Backup is running</i>, and your web browser will open the backup page.
+        Keep that small window open until your backups finish.</p>
+    </section>
+
+    <section class="card" id="use">
+      <h2><span class="num">4</span> Back up your courses</h2>
+      <p>The backup page walks you through three steps:</p>
+      <ol>
+        <li><b>Connect to Canvas:</b> paste your access token and click <b>Connect</b>.</li>
+        <li><b>Choose courses:</b> your oldest courses are listed first. To pick everything in the December 17 round, use
+          <b>Select every course that started before 2021</b>.</li>
+        <li><b>Save:</b> click <b>Back up</b>. Canvas prepares each course before it downloads, so large courses take a while.
+          If a download is interrupted, it picks up where it left off.</li>
+      </ol>
+
+      <h3>What you'll get</h3>
+      <p>Everything goes to <b>Downloads → Canvas Course Backups</b>, one folder per course:</p>
+      <table>
+        <tr><th>The <code>.imscc</code> file</th><td>The complete course: pages, assignments, quizzes, discussions, modules, and files.
+          It's Canvas's official format. To restore it, use <b>Settings → Import Course Content → Canvas Course Export Package</b> in any course.</td></tr>
+        <tr><th>Course files &amp; pages <span class="pill">optional</span></th><td>Ordinary copies of your uploaded files and pages, easy to browse.</td></tr>
+        <tr><th>Grades &amp; submissions <span class="pill">optional</span></th><td>A grades spreadsheet and the work students turned in. These are FERPA-protected
+          student records, so keep them on secure, university-approved storage.</td></tr>
+        <tr><th>Backup log</th><td>A list of every course saved, with dates and sizes.</td></tr>
+      </table>
+      <p class="meta">Not included: videos stored in Panopto or Kaltura, which live outside Canvas. Save those from Panopto or Kaltura directly.</p>
+
+      <h3>When you're done</h3>
+      <ul>
+        <li>Click <b>Quit the app</b> on the backup page, or close the small window.</li>
+        <li>Delete your token in Canvas under <b>Account → Settings → Approved Integrations</b> (trash icon). If you can't, ask Webcourses@UCF Support to remove it.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="help">
+      <h2>Help</h2>
+      <details><summary>"Canvas didn't accept that access token"</summary>
+        <p>Copy the whole token again, with no spaces before or after it. If it still fails, the token may have expired. Request a new one.</p></details>
+      <details><summary>"Canvas couldn't package this course"</summary>
+        <p>Click <b>Try again</b>. If it keeps failing, click <b>Save just the course files</b> to get your uploaded files at least.</p></details>
+      <details><summary>"…isn't allowed to do this in this course"</summary>
+        <p>Your role in that course (for example TA) can't export it. Ask the instructor of record, or Webcourses@UCF Support.</p></details>
+      <details><summary>"Your computer ran out of space"</summary>
+        <p>Free up space or choose a folder on an external drive on the backup page, then click <b>Try again</b>.</p></details>
+      <details><summary>My token request hasn't been answered</summary>
+        <p>Contact Webcourses@UCF Support (407-823-0407, <a href="mailto:webcourses@ucf.edu">webcourses@ucf.edu</a>) and mention the December 17 deletion date.</p></details>
+      <details><summary>Is it safe? Where does my information go?</summary>
+        <p>The app runs entirely on your computer and talks only to Webcourses@UCF. Your token is kept in memory only,
+          never saved, and forgotten when you quit. Nothing is sent anywhere else. The source code is public on GitHub.</p></details>
+      <details><summary>Can I use it with another school's Canvas?</summary>
+        <p>Yes. Change the Canvas web address on the first screen. Most schools still let you create a token yourself, and the app shows how.</p></details>
+      <details><summary>Something else went wrong</summary>
+        <p>The bottom of the backup page shows where the app's log file is. The log never contains your token.
+          <a id="issues-link" href="#">Report the problem</a> and attach the log if you can.</p></details>
+    </section>
+  </main>
+
+  <footer>
+    Canvas Course Backup is an independent, open-source tool. It isn't made or supported by UCF or Instructure.
+    <a id="source-link" href="#">Source code</a>.
+  </footer>
+</div>
+
+<script id="site-data" type="application/json">__SITE_DATA__</script>
+<script>
+(() => {
+  "use strict";
+  let data = {};
+  try { data = JSON.parse(document.getElementById("site-data").textContent); } catch (e) {}
+  const $ = (id) => document.getElementById(id);
+  const repo = data.repo || "AMSUCF/CanvasCourseBackup";
+  const repoUrl = `https://github.com/${repo}`;
+
+  // Step 1: token request
+  const tr = data.token_request || {};
+  $("token-form").href = tr.url || "https://cdl.ucf.edu/support/webcourses/contact/";
+  $("token-note").textContent = tr.note || "";
+  $("token-note").hidden = !tr.note;
+  $("token-text").value = tr.text || "";
+  $("copy").addEventListener("click", async () => {
+    const box = $("token-text");
+    try { await navigator.clipboard.writeText(box.value); }
+    catch (e) { box.focus(); box.select(); try { document.execCommand("copy"); } catch (e2) {} }
+    $("copied").textContent = "Copied";
+    setTimeout(() => { $("copied").textContent = ""; }, 4000);
+  });
+
+  // Step 2: downloads
+  const fmtSize = (b) => b ? `${(b / 1048576).toFixed(0)} MB download` : "";
+  const rel = data.release;
+  const latest = (name) => `${repoUrl}/releases/latest/download/${name}`;
+  if (rel && (rel.mac || rel.windows)) {
+    $("mac-link").href = rel.mac || latest("CanvasCourseBackup-Mac.zip");
+    $("win-link").href = rel.windows || latest("CanvasCourseBackup-Windows.exe");
+    $("mac-size").textContent = fmtSize(rel.mac_size);
+    $("win-size").textContent = fmtSize(rel.windows_size);
+    const when = rel.published ? new Date(rel.published).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) : "";
+    $("release-line").innerHTML = "";
+    $("release-line").append(`Version ${String(rel.tag || "").replace(/^v/, "")}${when ? ", released " + when : ""}. `);
+    const all = document.createElement("a"); all.href = rel.url || `${repoUrl}/releases`; all.textContent = "All versions";
+    $("release-line").append(all);
+  } else {
+    for (const id of ["mac-link", "win-link"]) { $(id).setAttribute("aria-disabled", "true"); $(id).textContent = "Coming soon"; }
+    $("release-line").textContent = "The download files are being prepared. Check back soon. In the meantime, request your access token (step 1).";
+  }
+
+  // Highlight the visitor's computer; flag phones and tablets.
+  const ua = navigator.userAgent || "";
+  const platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+  const mobile = /iPhone|iPad|iPod|Android/i.test(ua) || (/Mac/.test(platform) && navigator.maxTouchPoints > 1);
+  const isMac = !mobile && /Mac/i.test(platform + ua);
+  const isWin = !mobile && /Win/i.test(platform + ua);
+  $("phone-note").hidden = !mobile;
+  const mark = (el) => { el.classList.add("mine"); el.querySelector(".yours").hidden = false; };
+  if (isMac) { mark($("dl-mac")); }
+  if (isWin) {
+    mark($("dl-win"));
+    $("dl-win").parentNode.prepend($("dl-win"));
+    $("open-win").parentNode.prepend($("open-win"));
+  }
+
+  $("issues-link").href = `${repoUrl}/issues`;
+  $("source-link").href = repoUrl;
+})();
+</script>
+</body>
+</html>

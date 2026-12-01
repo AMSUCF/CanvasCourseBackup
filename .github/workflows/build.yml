@@ -1,0 +1,149 @@
+name: Build Mac and Windows apps
+
+# Run manually from the Actions tab to test a build (files appear on the run page), or publish a
+# Release with a tag like v1.1.0 (push the tag, or create the release on GitHub) to attach the
+# apps to it and refresh the download page.
+#
+# Release file names avoid spaces and parentheses: GitHub rewrites those in asset names, which
+# would break the download page's links.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  actions: write   # lets the release job start the download-page workflow
+
+env:
+  PYTHON_VERSION: "3.12.8"   # python.org universal2 build is used on macOS (Intel + Apple Silicon)
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: python -m tests.test_e2e 200
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m pip install "pyinstaller>=6.10,<7" -r requirements.txt
+      - run: python -c "import tkinter; print('Tk', tkinter.TkVersion)"
+      - run: pyinstaller --noconfirm packaging/CanvasCourseBackup.spec
+      - name: Smoke test the built app
+        shell: pwsh
+        run: |
+          $env:CCB_PORT = "8765"
+          $p = Start-Process -FilePath "dist\CanvasCourseBackup.exe" -ArgumentList "--no-browser","--console" -PassThru
+          Start-Sleep -Seconds 12
+          $r = Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8765/
+          if ($r.StatusCode -ne 200 -or $r.Content -notmatch "Canvas Course Backup") { throw "app page not served" }
+          Stop-Process -Id $p.Id -Force
+      - run: Rename-Item dist\CanvasCourseBackup.exe CanvasCourseBackup-Windows.exe
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/CanvasCourseBackup-Windows.exe
+
+  macos:
+    needs: test
+    runs-on: macos-14
+    env:
+      PY: /Library/Frameworks/Python.framework/Versions/3.12/bin/python3
+      # Secrets can't be tested directly in `if:`, so expose whether they exist.
+      HAS_SIGNING: ${{ secrets.MACOS_CERT_P12 != '' }}
+      HAS_NOTARY: ${{ secrets.APPLE_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install python.org universal2 Python (runs on Intel and Apple Silicon Macs)
+        run: |
+          curl -sSLo python.pkg "https://www.python.org/ftp/python/${PYTHON_VERSION}/python-${PYTHON_VERSION}-macos11.pkg"
+          sudo installer -pkg python.pkg -target /
+          $PY -c "import tkinter, platform; print('Tk', tkinter.TkVersion, platform.machine())"
+      - run: $PY -m pip install "pyinstaller>=6.10,<7" -r requirements.txt
+
+      # Optional code signing + notarization. Without these secrets the app is still built,
+      # but people must approve it once in System Settings > Privacy & Security.
+      - name: Import signing certificate
+        if: env.HAS_SIGNING == 'true'
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          echo "$MACOS_CERT_P12" | base64 --decode > cert.p12
+          security create-keychain -p ci build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p ci build.keychain
+          security import cert.p12 -k build.keychain -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci build.keychain
+          rm cert.p12
+
+      - name: Build
+        env:
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+        run: $PY -m PyInstaller --noconfirm packaging/CanvasCourseBackup.spec
+
+      - name: Smoke test the built app
+        run: |
+          CCB_PORT=8765 "dist/Canvas Course Backup.app/Contents/MacOS/Canvas Course Backup" --no-browser --console &
+          sleep 10
+          curl -sf http://127.0.0.1:8765/ | grep -q "Canvas Course Backup"
+          lipo -archs "dist/Canvas Course Backup.app/Contents/MacOS/Canvas Course Backup"
+          kill %1 || true
+
+      - name: Zip the app
+        run: ditto -c -k --keepParent "dist/Canvas Course Backup.app" CanvasCourseBackup-Mac.zip
+
+      - name: Notarize
+        if: env.HAS_NOTARY == 'true'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          xcrun notarytool submit CanvasCourseBackup-Mac.zip --apple-id "$APPLE_ID" \
+            --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
+          xcrun stapler staple "dist/Canvas Course Backup.app"
+          rm CanvasCourseBackup-Mac.zip
+          ditto -c -k --keepParent "dist/Canvas Course Backup.app" CanvasCourseBackup-Mac.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: CanvasCourseBackup-Mac.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts }
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          FILES="artifacts/windows/CanvasCourseBackup-Windows.exe artifacts/macos/CanvasCourseBackup-Mac.zip"
+          PAGE="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            # Release was created on GitHub's website: just attach (or replace) the files.
+            gh release upload "$GITHUB_REF_NAME" $FILES --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" $FILES \
+              --title "Canvas Course Backup $GITHUB_REF_NAME" \
+              --notes "Download page with step-by-step instructions: $PAGE"
+          fi
+      - name: Refresh the download page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref "${{ github.event.repository.default_branch }}"

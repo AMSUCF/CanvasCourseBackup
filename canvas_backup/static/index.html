@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canvas Course Backup</title>
+<style>
+  :root {
+    --bg: #f5f4f0; --card: #ffffff; --ink: #1d232a; --muted: #5d6670; --line: #dcdad3;
+    --accent: #165d8c; --accent-ink: #ffffff; --accent-soft: #e5f0f7;
+    --ok: #1d7a46; --ok-soft: #e4f4ea; --warn: #8a5a00; --warn-soft: #fdf3dc;
+    --bad: #b3261e; --bad-soft: #fbe9e7; --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 17px; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+         line-height: 1.5; }
+  header, main, footer { max-width: 900px; margin: 0 auto; padding: 0 20px; }
+  header { padding-top: 36px; padding-bottom: 8px; }
+  h1 { font-size: 1.9rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); font-size: 1.05rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+          padding: 24px 26px; margin: 22px 0; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+  h2 { font-size: 1.3rem; margin: 0 0 14px; display: flex; align-items: center; gap: 10px; }
+  .num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+         background: var(--accent); color: var(--accent-ink); font-size: .95rem; flex: none; }
+  .done-num { background: var(--ok); }
+  label.field { display: block; font-weight: 600; margin: 14px 0 6px; }
+  input[type=text], input[type=password], input[type=search], select {
+    font: inherit; padding: 10px 12px; border: 1px solid #b9b6ac; border-radius: 8px; background: #fff; color: var(--ink); }
+  input[type=text], input[type=password], input[type=search] { width: 100%; }
+  input:focus, select:focus, button:focus-visible { outline: 3px solid #8cc2e6; outline-offset: 1px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .row > input { flex: 1; min-width: 220px; }
+  button { font: inherit; padding: 9px 16px; border-radius: 8px; border: 1px solid #b9b6ac;
+           background: #fff; color: var(--ink); cursor: pointer; }
+  button:hover { background: #f1efe9; }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  button.primary:hover { background: #124c73; }
+  button.big { font-size: 1.1rem; padding: 12px 24px; margin-top: 18px; }
+  button.link { border: 0; background: none; color: var(--accent); padding: 0; text-decoration: underline; }
+  button.small { padding: 5px 11px; font-size: .9rem; }
+  .howto { background: var(--accent-soft); border-radius: 10px; padding: 14px 18px; margin: 16px 0 4px; }
+  .howto p { margin: 0 0 6px; }
+  .howto ol { margin: 0; padding-left: 1.3rem; }
+  .howto li { margin: 5px 0; }
+  .howto .urgent { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 8px 12px; margin: 8px 0 10px; font-weight: 600; }
+  .howto textarea { display: block; width: 100%; margin: 8px 0 6px; font: inherit; font-size: .92rem; line-height: 1.45;
+                    padding: 10px 12px; border: 1px solid #b9b6ac; border-radius: 8px; background: #fff; color: var(--ink); resize: vertical; }
+  .howto details { margin-top: 12px; }
+  .howto details[open] summary { margin-bottom: 6px; }
+  .howto summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  .copied { color: var(--ok); font-weight: 600; margin-left: 8px; font-size: .9rem; }
+  .fine { color: var(--muted); font-size: .9rem; margin: 12px 0 0; }
+  .error { color: var(--bad); font-weight: 600; margin: 10px 0 0; min-height: 0; }
+  .error:empty { display: none; }
+  .connected { background: var(--ok-soft); border-radius: 10px; padding: 12px 16px; }
+  .toolbar { display: grid; gap: 12px; margin-bottom: 14px; }
+  .quick { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .quick .spacer { flex: 1; }
+  .course-list { border: 1px solid var(--line); border-radius: 10px; max-height: 460px; overflow: auto; }
+  .group-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 10px;
+                background: #efede7; padding: 8px 14px; font-weight: 700; border-bottom: 1px solid var(--line); }
+  .group-head .count { font-weight: 400; color: var(--muted); font-size: .9rem; }
+  .course { display: flex; align-items: flex-start; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #eeece6; cursor: pointer; }
+  .course:hover { background: #faf9f6; }
+  .course input, .group-head input { width: 20px; height: 20px; margin-top: 3px; flex: none; accent-color: var(--accent); }
+  .course .meta { color: var(--muted); font-size: .88rem; }
+  .tag { display: inline-block; font-size: .78rem; padding: 1px 8px; border-radius: 99px; margin-left: 6px;
+         background: #eceae4; color: #3f464d; vertical-align: 1px; }
+  .tag.saved { background: var(--ok-soft); color: var(--ok); }
+  .summary { margin: 12px 0 0; font-weight: 600; }
+  .empty { padding: 26px; text-align: center; color: var(--muted); }
+  fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px 14px; margin: 18px 0 0; }
+  legend { font-weight: 600; padding: 0 6px; }
+  label.check { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0; cursor: pointer; }
+  label.check input { width: 20px; height: 20px; margin-top: 3px; accent-color: var(--accent); flex: none; }
+  .hint { color: var(--muted); font-size: .9rem; }
+  .ferpa { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 10px 12px; margin: 10px 0 0; font-size: .92rem; }
+  .job { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 10px 0; }
+  .job .title { font-weight: 600; }
+  .job .status { margin: 4px 0 0; font-size: .95rem; }
+  .job.done { background: var(--ok-soft); border-color: #bfe3cc; }
+  .job.warning { background: var(--warn-soft); border-color: #f0dca8; }
+  .job.failed { background: var(--bad-soft); border-color: #f2c4be; }
+  .job.cancelled { background: #f3f2ee; }
+  .bar { height: 10px; border-radius: 99px; background: #e4e2db; overflow: hidden; margin: 8px 0 2px; }
+  .bar > span { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .6s ease; }
+  .bar.indeterminate > span { width: 30%; animation: slide 1.4s ease-in-out infinite; }
+  @keyframes slide { 0% { margin-left: -30%; } 100% { margin-left: 100%; } }
+  @media (prefers-reduced-motion: reduce) { .bar.indeterminate > span { animation: none; width: 100%; opacity: .35; } }
+  .job .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .job ul { margin: 6px 0 0; padding-left: 1.2rem; font-size: .9rem; }
+  .overall { font-weight: 600; }
+  .alldone { background: var(--ok-soft); color: var(--ok); border-radius: 10px; padding: 12px 16px; font-weight: 600; }
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid #c9d9e5; border-top-color: var(--accent);
+             border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -2px; margin-right: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  footer { color: var(--muted); font-size: .85rem; padding-bottom: 40px; }
+  footer code { font-size: .8rem; word-break: break-all; }
+  .stopped { max-width: 600px; margin: 80px auto; text-align: center; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Canvas Course Backup</h1>
+  <p>Save complete copies of your Canvas courses to this computer.</p>
+</header>
+
+<main>
+  <!-- Step 1 -->
+  <section class="card" id="step-connect" aria-labelledby="h-connect">
+    <h2 id="h-connect"><span class="num" id="num-1">1</span> Connect to Canvas</h2>
+    <div id="connect-form">
+      <label class="field" for="canvas-url">Your Canvas web address</label>
+      <input type="text" id="canvas-url" autocomplete="url" spellcheck="false">
+
+      <div class="howto">
+        <div id="howto-request" hidden>
+          <p><strong>First, request an access token</strong> &mdash; a code that lets this app see your courses.
+            Faculty can't create these themselves at UCF, so you ask for one through a short form.</p>
+          <p class="urgent" id="request-note"></p>
+          <ol>
+            <li><button type="button" class="link" id="open-request-form">Open the access token request form</button>
+              (UCF's ServiceNow site; sign in with your NID). It opens in a new tab.</li>
+            <li>Ask for a <b>Canvas access token</b>. In the description box, paste this explanation:
+              <textarea id="request-text" readonly rows="9" aria-label="Explanation to paste into the request form"></textarea>
+              <button type="button" class="small" id="copy-request">Copy this text</button>
+              <span class="copied" id="copied" aria-live="polite"></span></li>
+            <li>When your request is approved, follow UCF's instructions to get your token, then paste it below.</li>
+          </ol>
+        </div>
+        <details id="self-details">
+          <summary id="self-summary">Already allowed to create your own token?</summary>
+          <ol>
+            <li><button type="button" class="link" id="open-settings">Open your Canvas settings page</button> (it opens in a new tab).</li>
+            <li>Scroll down to <b>Approved Integrations</b> and click <b>+ New Access Token</b>.</li>
+            <li>For <b>Purpose</b>, type <i>Course backup</i>. You can set the expiration to a week from today. Click <b>Generate Token</b>.</li>
+            <li>Copy the long code Canvas shows you (it's only shown once) and paste it below.</li>
+          </ol>
+        </details>
+      </div>
+
+      <label class="field" for="token">Access token</label>
+      <div class="row">
+        <input type="password" id="token" autocomplete="off" spellcheck="false" placeholder="Paste the code here">
+        <button type="button" id="toggle-token" aria-pressed="false">Show</button>
+      </div>
+      <button type="button" class="primary big" id="connect">Connect</button>
+      <p class="error" id="connect-error" role="alert"></p>
+      <p class="fine">The token stays on this computer and is forgotten when you quit this app.
+        It's only sent to your Canvas site. When you've finished, delete it in Canvas under Account &rsaquo; Settings &rsaquo; Approved Integrations.</p>
+    </div>
+    <div id="connected" class="connected" hidden>
+      Connected as <b id="user-name"></b> on <span id="user-site"></span>.
+      <button type="button" class="link" id="disconnect">Use a different account</button>
+    </div>
+  </section>
+
+  <!-- Step 2 -->
+  <section class="card" id="step-courses" aria-labelledby="h-courses" hidden>
+    <h2 id="h-courses"><span class="num">2</span> Choose courses</h2>
+    <div id="courses-loading"><span class="spinner"></span>Loading your courses from Canvas. This can take a little while&hellip;</div>
+    <div id="courses-ui" hidden>
+      <p class="fine" style="margin-top:0">Oldest courses are listed first. Only courses where you're a teacher, TA, or designer are shown.</p>
+      <div class="toolbar">
+        <input type="search" id="filter" placeholder="Search by course name, code, or term" aria-label="Search courses">
+        <div class="quick">
+          <label for="year">Select every course that started before</label>
+          <select id="year"></select>
+          <button type="button" id="select-before">Select</button>
+          <span class="spacer"></span>
+          <button type="button" id="select-all" class="small">Select all</button>
+          <button type="button" id="select-none" class="small">Clear</button>
+        </div>
+      </div>
+      <div class="course-list" id="course-list" role="group" aria-label="Courses"></div>
+      <p class="summary" id="course-summary" aria-live="polite"></p>
+    </div>
+    <p class="error" id="courses-error" role="alert"></p>
+  </section>
+
+  <!-- Step 3 -->
+  <section class="card" id="step-save" aria-labelledby="h-save" hidden>
+    <h2 id="h-save"><span class="num">3</span> Save to this computer</h2>
+    <label class="field" for="folder">Save in this folder</label>
+    <div class="row">
+      <input type="text" id="folder" spellcheck="false">
+      <button type="button" id="choose-folder" hidden>Choose&hellip;</button>
+    </div>
+    <p class="fine" id="picker-note" hidden>A folder window opened. If you don't see it, it may be behind this browser window.</p>
+
+    <fieldset>
+      <legend>Also save (optional)</legend>
+      <label class="check"><input type="checkbox" id="opt-unpack">
+        <span>Unpack course files and pages into ordinary folders <span class="hint">&mdash; easier to browse, but uses extra space</span></span></label>
+      <label class="check"><input type="checkbox" id="opt-grades">
+        <span>Grades spreadsheet</span></label>
+      <label class="check"><input type="checkbox" id="opt-submissions">
+        <span>Student submissions <span class="hint">&mdash; files students turned in; can be large</span></span></label>
+      <p class="ferpa" id="ferpa" hidden>Grades and submissions are student records protected by FERPA. Keep them on secure,
+        university-approved storage, and delete them when you no longer need them.</p>
+    </fieldset>
+
+    <button type="button" class="primary big" id="start" disabled>Choose courses above</button>
+    <p class="error" id="start-error" role="alert"></p>
+  </section>
+
+  <!-- Progress -->
+  <section class="card" id="step-progress" aria-labelledby="h-progress" hidden>
+    <h2 id="h-progress">Progress</h2>
+    <p class="overall" id="overall" aria-live="polite"></p>
+    <div id="alldone" class="alldone" hidden>All done. Your backups are in the folder below.</div>
+    <div id="jobs"></div>
+    <div class="row" style="margin-top:12px">
+      <button type="button" id="open-folder">Open backup folder</button>
+      <button type="button" id="cancel-all">Cancel all</button>
+      <button type="button" id="clear-done">Clear finished from this list</button>
+    </div>
+    <p class="fine">Leave this app open until every course says <b>Saved</b>. Your computer is kept awake while backups run.
+      Canvas packages each course before it downloads; large courses can take a while.</p>
+  </section>
+</main>
+
+<footer>
+  <button type="button" id="quit" class="small">Quit the app</button>
+  &nbsp; <span id="version"></span> &middot; If something goes wrong, this log file helps: <code id="logpath"></code>
+</footer>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+
+  // ---- session key (proves this page was opened by the app) ----
+  const params = new URLSearchParams(location.search);
+  let KEY = params.get("k");
+  try {
+    if (KEY) sessionStorage.setItem("ccb-key", KEY); else KEY = sessionStorage.getItem("ccb-key");
+  } catch (e) { /* storage unavailable: keep KEY in memory */ }
+  if (params.get("k")) history.replaceState(null, "", "/");
+
+  async function api(path, body) {
+    const opts = { method: body === undefined ? "GET" : "POST", headers: { "X-Session": KEY || "" } };
+    if (body !== undefined) { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+    let res;
+    try { res = await fetch(path, opts); }
+    catch (e) { const err = new Error("The app isn't running. Open Canvas Course Backup again."); err.offline = true; throw err; }
+    let data = {};
+    try { data = await res.json(); } catch (e) { /* empty */ }
+    if (!res.ok) { const err = new Error(data.error || `Something went wrong (${res.status}).`); err.status = res.status; err.data = data; throw err; }
+    return data;
+  }
+
+  const state = { info: null, courses: [], selected: new Set(), filter: "", jobsEls: new Map(), polling: null };
+
+  // ---- formatting helpers ----
+  function sizeText(bytes) {
+    if (bytes == null) return "";
+    const units = ["bytes", "KB", "MB", "GB", "TB"]; let n = bytes, i = 0;
+    while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+    return i === 0 ? `${n} bytes` : `${n.toFixed(n >= 10 ? 0 : 1)} ${units[i]}`;
+  }
+  function mbText(mb) { return mb ? sizeText(mb * 1024 * 1024) : ""; }
+  function el(tag, attrs = {}, ...kids) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "class") node.className = v;
+      else if (k === "text") node.textContent = v;
+      else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+      else if (v === true) node.setAttribute(k, "");
+      else if (v !== false && v != null) node.setAttribute(k, v);
+    }
+    for (const kid of kids) if (kid != null) node.append(kid);
+    return node;
+  }
+  function normalizeUrl(text) {
+    let t = (text || "").trim(); if (!t) return "";
+    if (!/^https?:\/\//i.test(t)) t = "https://" + t;
+    try { const u = new URL(t); return `${u.protocol}//${u.host}`; } catch (e) { return ""; }
+  }
+
+  // ---- step 1: connect ----
+  $("toggle-token").addEventListener("click", () => {
+    const show = $("token").type === "password";
+    $("token").type = show ? "text" : "password";
+    $("toggle-token").textContent = show ? "Hide" : "Show";
+    $("toggle-token").setAttribute("aria-pressed", String(show));
+  });
+  $("open-settings").addEventListener("click", () => {
+    const base = normalizeUrl($("canvas-url").value);
+    if (!base) { $("connect-error").textContent = "Enter your Canvas web address first."; return; }
+    window.open(base + "/profile/settings", "_blank", "noopener");
+  });
+  // UCF-style sites need a token request; other Canvas sites show the self-service steps.
+  function updateTokenHelp() {
+    const tr = state.info && state.info.token_request;
+    const base = normalizeUrl($("canvas-url").value);
+    const needsRequest = !!(tr && tr.site && base && new URL(base).host.toLowerCase() === tr.site.toLowerCase());
+    $("howto-request").hidden = !needsRequest;
+    $("self-details").open = !needsRequest;
+    $("self-summary").textContent = needsRequest ? "Already allowed to create your own token?" : "How to get an access token";
+  }
+  $("canvas-url").addEventListener("input", updateTokenHelp);
+  $("open-request-form").addEventListener("click", () => {
+    window.open(state.info.token_request.url, "_blank", "noopener");
+  });
+  $("copy-request").addEventListener("click", async () => {
+    const box = $("request-text");
+    try { await navigator.clipboard.writeText(box.value); }
+    catch (e) { box.focus(); box.select(); try { document.execCommand("copy"); } catch (e2) {} }
+    $("copied").textContent = "Copied";
+    setTimeout(() => { $("copied").textContent = ""; }, 4000);
+  });
+
+  $("token").addEventListener("keydown", (e) => { if (e.key === "Enter") connect(); });
+  $("connect").addEventListener("click", connect);
+
+  async function connect() {
+    $("connect-error").textContent = "";
+    const token = $("token").value.trim();
+    if (!token) { $("connect-error").textContent = "Paste your access token first."; $("token").focus(); return; }
+    $("connect").disabled = true; $("connect").textContent = "Connecting…";
+    try {
+      const r = await api("/api/connect", { canvas_url: $("canvas-url").value, token });
+      $("token").value = "";
+      try { localStorage.setItem("ccb-canvas-url", r.canvas_url); } catch (e) {}
+      showConnected(r.user, r.canvas_url);
+      loadCourses();
+    } catch (e) {
+      $("connect-error").textContent = e.message;
+    } finally {
+      $("connect").disabled = false; $("connect").textContent = "Connect";
+    }
+  }
+
+  function showConnected(user, site) {
+    $("connect-form").hidden = true; $("connected").hidden = false;
+    $("user-name").textContent = user.name; $("user-site").textContent = site.replace(/^https?:\/\//, "");
+    $("num-1").textContent = "✓"; $("num-1").classList.add("done-num");
+    $("step-courses").hidden = false; $("step-save").hidden = false;
+  }
+
+  $("disconnect").addEventListener("click", async () => {
+    try { await api("/api/disconnect", {}); } catch (e) { alert(e.message); return; }
+    $("connect-form").hidden = false; $("connected").hidden = true;
+    $("num-1").textContent = "1"; $("num-1").classList.remove("done-num");
+    $("step-courses").hidden = true; $("step-save").hidden = true;
+    state.courses = []; state.selected.clear();
+    $("token").focus();
+  });
+
+  // ---- step 2: courses ----
+  async function loadCourses(refresh) {
+    $("courses-loading").hidden = false; $("courses-ui").hidden = true; $("courses-error").textContent = "";
+    try {
+      const r = await api("/api/courses" + (refresh ? "?refresh=1" : ""));
+      state.courses = r.courses;
+      const ids = new Set(r.courses.map(c => c.id));
+      for (const id of [...state.selected]) if (!ids.has(id)) state.selected.delete(id);
+      setupYears();
+      renderCourses();
+      $("courses-ui").hidden = false;
+    } catch (e) {
+      $("courses-error").textContent = e.message;
+    } finally {
+      $("courses-loading").hidden = true;
+    }
+  }
+
+  function setupYears() {
+    const sel = $("year"); if (sel.options.length) return;
+    const now = new Date().getFullYear();
+    const years = state.courses.map(c => c.start ? parseInt(c.start.slice(0, 4), 10) : null).filter(Boolean);
+    const first = Math.min(now - 10, ...years);
+    for (let y = now + 1; y >= first + 1; y--) sel.append(el("option", { value: String(y), text: String(y) }));
+    sel.value = String(now - 5);
+  }
+
+  function matches(c) {
+    if (!state.filter) return true;
+    const hay = `${c.name} ${c.code} ${c.term}`.toLowerCase();
+    return state.filter.split(/\s+/).every(w => hay.includes(w));
+  }
+
+  function renderCourses() {
+    const list = $("course-list");
+    const scroll = list.scrollTop;
+    list.replaceChildren();
+    const visible = state.courses.filter(matches);
+    if (!state.courses.length) {
+      list.append(el("div", { class: "empty", text: "No courses found where you're a teacher, TA, or designer." }));
+    } else if (!visible.length) {
+      list.append(el("div", { class: "empty", text: "No courses match your search." }));
+    }
+    const groups = new Map();
+    for (const c of visible) { if (!groups.has(c.term)) groups.set(c.term, []); groups.get(c.term).push(c); }
+    for (const [term, courses] of groups) {
+      const box = el("input", { type: "checkbox", "aria-label": `Select all courses in ${term}` });
+      const nSel = courses.filter(c => state.selected.has(c.id)).length;
+      box.checked = nSel === courses.length; box.indeterminate = nSel > 0 && nSel < courses.length;
+      box.addEventListener("change", () => {
+        for (const c of courses) box.checked ? state.selected.add(c.id) : state.selected.delete(c.id);
+        renderCourses();
+      });
+      list.append(el("label", { class: "group-head" }, box, el("span", { text: term }),
+        el("span", { class: "count", text: `${courses.length} course${courses.length === 1 ? "" : "s"}` })));
+      for (const c of courses) {
+        const cb = el("input", { type: "checkbox" });
+        cb.checked = state.selected.has(c.id);
+        cb.addEventListener("change", () => { cb.checked ? state.selected.add(c.id) : state.selected.delete(c.id); renderCourses(); });
+        const tags = [];
+        if (c.saved) tags.push(el("span", { class: "tag saved", text: "saved before" }));
+        if (c.size_mb) tags.push(el("span", { class: "tag", text: mbText(c.size_mb) }));
+        const roles = (c.roles || []).filter(r => r !== "teacher");
+        if (roles.length && !(c.roles || []).includes("teacher")) tags.push(el("span", { class: "tag", text: roles.map(r => r === "ta" ? "TA" : "designer").join(", ") }));
+        const meta = el("div", { class: "meta", text: c.code && c.code !== c.name ? c.code : "" });
+        list.append(el("label", { class: "course" }, cb, el("div", {}, el("div", {}, el("span", { text: c.name }), ...tags), meta)));
+      }
+    }
+    list.scrollTop = scroll;
+    updateSummary();
+  }
+
+  function updateSummary() {
+    const chosen = state.courses.filter(c => state.selected.has(c.id));
+    const mb = chosen.reduce((s, c) => s + (c.size_mb || 0), 0);
+    const n = chosen.length;
+    $("course-summary").textContent = n
+      ? `${n} course${n === 1 ? "" : "s"} selected` + (mb ? ` · about ${mbText(mb)} of files in Canvas` : "")
+      : "No courses selected yet.";
+    $("start").disabled = n === 0;
+    $("start").textContent = n ? `Back up ${n} course${n === 1 ? "" : "s"}` : "Choose courses above";
+  }
+
+  $("filter").addEventListener("input", (e) => { state.filter = e.target.value.trim().toLowerCase(); renderCourses(); });
+  $("select-all").addEventListener("click", () => { state.courses.filter(matches).forEach(c => state.selected.add(c.id)); renderCourses(); });
+  $("select-none").addEventListener("click", () => { state.selected.clear(); renderCourses(); });
+  $("select-before").addEventListener("click", () => {
+    const cutoff = `${$("year").value}-01-01`;
+    state.courses.forEach(c => { if (c.start && c.start < cutoff) state.selected.add(c.id); });
+    renderCourses();
+  });
+
+  // ---- step 3: options & start ----
+  function updateFerpa() { $("ferpa").hidden = !($("opt-grades").checked || $("opt-submissions").checked); }
+  $("opt-grades").addEventListener("change", updateFerpa);
+  $("opt-submissions").addEventListener("change", updateFerpa);
+
+  $("folder").addEventListener("change", async () => {
+    try { const r = await api("/api/set-folder", { folder: $("folder").value }); $("folder").value = r.folder; renderAfterFolder(); }
+    catch (e) { $("start-error").textContent = e.message; }
+  });
+  $("choose-folder").addEventListener("click", async () => {
+    $("picker-note").hidden = false; $("choose-folder").disabled = true;
+    try { const r = await api("/api/pick-folder", {}); $("folder").value = r.folder; if (r.changed) renderAfterFolder(); }
+    catch (e) { $("start-error").textContent = e.message; }
+    finally { $("picker-note").hidden = true; $("choose-folder").disabled = false; }
+  });
+  async function renderAfterFolder() {
+    try { const r = await api("/api/courses"); state.courses = r.courses; renderCourses(); } catch (e) {}
+  }
+
+  $("start").addEventListener("click", async () => {
+    $("start-error").textContent = "";
+    const ids = [...state.selected];
+    if (!ids.length) return;
+    $("start").disabled = true;
+    try {
+      await api("/api/start", {
+        course_ids: ids, folder: $("folder").value,
+        options: { unpack: $("opt-unpack").checked, grades: $("opt-grades").checked, submissions: $("opt-submissions").checked },
+      });
+      state.selected.clear(); renderCourses();
+      $("step-progress").hidden = false;
+      $("step-progress").scrollIntoView({ behavior: "smooth", block: "start" });
+      pollStatus();
+    } catch (e) {
+      $("start-error").textContent = e.message;
+      updateSummary();
+    }
+  });
+
+  // ---- progress ----
+  const WORKING = new Set(["queued", "packaging", "downloading", "verifying", "extras"]);
+  const ICON = { done: "✓ ", warning: "✓ ", failed: "⚠ ", cancelled: "" };
+
+  function jobEl(job) {
+    let rec = state.jobsEls.get(job.id);
+    if (rec) return rec;
+    const title = el("div", { class: "title" });
+    const status = el("div", { class: "status" });
+    const bar = el("div", { class: "bar" }, el("span"));
+    const warn = el("ul");
+    const actions = el("div", { class: "actions" });
+    const root = el("div", { class: "job" }, title, status, bar, warn, actions);
+    rec = { root, title, status, bar, warn, actions, sig: "" };
+    state.jobsEls.set(job.id, rec);
+    $("jobs").append(root);
+    return rec;
+  }
+
+  function renderJobs(jobs) {
+    const seen = new Set();
+    for (const job of jobs) {
+      seen.add(job.id);
+      const r = jobEl(job);
+      r.root.className = "job " + job.state;
+      r.title.textContent = `${job.course.term} — ${job.course.name}`;
+      r.status.textContent = (ICON[job.state] || "") + job.message;
+      const working = WORKING.has(job.state);
+      r.bar.hidden = !working;
+      if (working) {
+        const pct = job.percent;
+        r.bar.classList.toggle("indeterminate", pct == null || job.state === "queued");
+        r.bar.firstChild.style.width = pct == null ? "" : `${Math.max(2, pct)}%`;
+      }
+      const sig = `${job.state}|${job.can_files_only}|${job.warnings.length}|${(job.notes || []).length}`;
+      if (sig !== r.sig) {
+        r.sig = sig;
+        r.warn.replaceChildren(...job.warnings.concat(job.notes || []).map(w => el("li", { text: w })));
+        r.actions.replaceChildren();
+        if (working) r.actions.append(el("button", { class: "small", type: "button", text: "Cancel", onclick: () => act("/api/cancel", { job_id: job.id }) }));
+        if (job.state === "failed" || job.state === "cancelled") {
+          r.actions.append(el("button", { class: "small primary", type: "button", text: "Try again", onclick: () => act("/api/retry", { job_id: job.id }) }));
+          if (job.can_files_only) r.actions.append(el("button", { class: "small", type: "button", text: "Save just the course files", onclick: () => act("/api/retry", { job_id: job.id, files_only: true }) }));
+        }
+        if (job.state === "done" || job.state === "warning")
+          r.actions.append(el("button", { class: "small", type: "button", text: "Show in folder", onclick: () => act("/api/open-folder", { path: job.folder }) }));
+      }
+    }
+    for (const [id, rec] of state.jobsEls) if (!seen.has(id)) { rec.root.remove(); state.jobsEls.delete(id); }
+
+    const count = (s) => jobs.filter(j => s.includes(j.state)).length;
+    const saved = count(["done", "warning"]), failed = count(["failed"]), working = jobs.filter(j => WORKING.has(j.state)).length;
+    const parts = [`${saved} of ${jobs.length} saved`];
+    if (working) parts.push(`${working} in progress`);
+    if (failed) parts.push(`${failed} need${failed === 1 ? "s" : ""} attention`);
+    $("overall").textContent = jobs.length ? parts.join(" · ") : "";
+    $("alldone").hidden = !(jobs.length && !working && !failed);
+    $("cancel-all").hidden = !working;
+    $("step-progress").hidden = jobs.length === 0;
+  }
+
+  async function act(path, body) {
+    try { await api(path, body); } catch (e) { alert(e.message); }
+    pollStatus();
+  }
+
+  async function pollStatus() {
+    clearTimeout(state.polling);
+    let delay = 4000;
+    try {
+      const r = await api("/api/status");
+      renderJobs(r.jobs);
+      if (r.active) delay = 1000;
+      if (!r.active && state.wasActive) renderAfterFolder();  // refresh "saved before" tags
+      state.wasActive = r.active > 0;
+    } catch (e) {
+      if (e.offline) { $("overall").textContent = e.message; delay = 8000; }
+    }
+    state.polling = setTimeout(pollStatus, delay);
+  }
+
+  $("open-folder").addEventListener("click", () => act("/api/open-folder", {}));
+  $("cancel-all").addEventListener("click", () => { if (confirm("Cancel all running backups?")) act("/api/cancel", {}); });
+  $("clear-done").addEventListener("click", () => act("/api/clear", {}));
+
+  // ---- quit ----
+  $("quit").addEventListener("click", async () => {
+    try { await api("/api/quit", {}); }
+    catch (e) {
+      if (e.status === 409) {
+        if (!confirm("Backups are still running. Quit anyway? You can start them again later.")) return;
+        try { await api("/api/quit", { force: true }); } catch (e2) {}
+      } else if (!e.offline) { alert(e.message); return; }
+    }
+    clearTimeout(state.polling);
+    document.body.replaceChildren(el("div", { class: "stopped" },
+      el("h1", { text: "Canvas Course Backup has stopped." }),
+      el("p", { text: "You can close this tab. To delete your access token, go to your Canvas settings page, find it under Approved Integrations, and click the trash icon." })));
+  });
+
+  // ---- startup ----
+  (async function init() {
+    try {
+      const info = await api("/api/info");
+      state.info = info;
+      let saved = ""; try { saved = localStorage.getItem("ccb-canvas-url") || ""; } catch (e) {}
+      $("canvas-url").value = saved || info.default_canvas_url;
+      if (info.token_request) {
+        $("request-note").textContent = info.token_request.note || "";
+        $("request-note").hidden = !info.token_request.note;
+        $("request-text").value = info.token_request.text || "";
+      }
+      updateTokenHelp();
+      $("folder").value = info.backup_dir;
+      $("choose-folder").hidden = !info.can_pick_folder;
+      $("version").textContent = `Version ${info.version}`;
+      $("logpath").textContent = info.log_file;
+      if (info.connected) { showConnected(info.user, info.canvas_url); loadCourses(); }
+      else $("token").focus();
+      pollStatus();
+    } catch (e) {
+      $("connect-error").textContent = e.status === 403 ? e.message : "This page couldn't reach the app. Open Canvas Course Backup again.";
+    }
+  })();
+})();
+</script>
+</body>
+</html>

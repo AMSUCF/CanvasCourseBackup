@@ -1,0 +1,3 @@
+# Runtime (both optional; the app falls back to Python's own certificate handling)
+truststore>=0.9
+certifi>=2024.2.2
