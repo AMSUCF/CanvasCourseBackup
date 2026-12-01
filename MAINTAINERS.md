@@ -92,7 +92,7 @@ to `main` refreshes the download page right away. The app itself picks up the ch
 2. To publish, either push a tag (`git tag v1.1.0 && git push --tags`) or, on GitHub, go to **Releases → Draft a
    new release**, type a new tag such as `v1.1.0`, and publish. The workflow builds both apps, attaches
    `CanvasCourseBackup-Mac.zip` and `CanvasCourseBackup-Windows.exe` to the release, and refreshes the download page.
-3. Send people the download page: **https://amsucf.github.io/CanvasCourseBackup/**. It always points to the
+3. Send people the download page: **https://anastasiasalter.net/CanvasCourseBackup/**. It always points to the
    newest release, highlights the visitor's operating system, and tells phone visitors to switch to their computer.
 
 ### The download page

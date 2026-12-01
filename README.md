@@ -8,7 +8,7 @@ last taught. The first round, covering courses from Summer 2012 through Fall 202
 **December 17, 2026**. UCF keeps no copies of deleted courses.
 ([UCF's announcement](https://cdl.ucf.edu/webcoursesucf-course-retention-and-deletion-preparation/))
 
-**👉 Download page with step-by-step instructions: https://amsucf.github.io/CanvasCourseBackup/**
+**👉 Download page with step-by-step instructions: https://anastasiasalter.net/CanvasCourseBackup/**
 
 *This is an independent tool. UCF and Instructure (the company that makes Canvas) didn't make it and don't support it. It works with any Canvas site.*
 
@@ -23,7 +23,7 @@ last taught. The first round, covering courses from Summer 2012 through Fall 202
 
 ## 1. Download the app
 
-From the **[download page](https://amsucf.github.io/CanvasCourseBackup/)** (or this repository's **Releases**), download one file:
+From the **[download page](https://anastasiasalter.net/CanvasCourseBackup/)** (or this repository's **Releases**), download one file:
 
 - **Mac:** `CanvasCourseBackup-Mac.zip`. Your Mac will usually unzip it for you. You'll get an app called *Canvas Course Backup*.
 - **Windows:** `CanvasCourseBackup-Windows.exe`
