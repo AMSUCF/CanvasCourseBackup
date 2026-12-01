@@ -1,6 +1,7 @@
 name: Build Mac and Windows apps
 
-# Run manually from the Actions tab to test a build (files appear on the run page), or publish a
+# Every push to main (and a manual run) test-builds both apps; the files appear on the run page.
+# Publish a
 # Release with a tag like v1.1.0 (push the tag, or create the release on GitHub) to attach the
 # apps to it and refresh the download page.
 #
@@ -9,7 +10,9 @@ name: Build Mac and Windows apps
 on:
   workflow_dispatch:
   push:
-    tags: ["v*"]
+    tags: ["v*"]          # publishes a release
+    branches: [main]      # test build only (files appear on the run page)
+    paths-ignore: ["site/**", "**.md", ".github/workflows/pages.yml"]
 
 permissions:
   contents: write
