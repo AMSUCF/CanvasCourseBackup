@@ -19,6 +19,8 @@
   header { padding: 44px 0 10px; }
   h1 { font-size: 2.1rem; margin: 0 0 6px; letter-spacing: -0.015em; line-height: 1.2; }
   .lede { font-size: 1.15rem; color: var(--muted); margin: 0; }
+  .approve { background: #fff; border: 1px solid var(--line); border-left: 6px solid var(--accent); border-radius: var(--radius);
+             padding: 14px 18px; margin: 18px 0 0; }
   .deadline { background: var(--warn-soft); color: var(--warn); border-radius: var(--radius); padding: 14px 18px;
               margin: 22px 0 0; font-weight: 600; }
   .deadline a { color: inherit; }
@@ -78,7 +80,12 @@
 <div class="wrap">
   <header>
     <h1>Canvas Course Backup</h1>
-    <p class="lede">A free app that saves complete copies of your old Webcourses@UCF courses to your own computer before they're deleted. No token or IT request needed: you sign in the way you always do.</p>
+    <p class="lede">A free app that saves complete copies of your old Webcourses@UCF courses to your own computer before they're deleted. You sign in the way you always do.</p>
+    <div class="approve">
+      <b>Heads-up: your computer will ask you to approve this app.</b> Canvas Course Backup isn't an official
+      application (it doesn't come from UCF, Apple, or Microsoft), so <b>both Macs and Windows PCs will block it the
+      first time you open it</b>. That's expected. You approve it once, and <a href="#open">step 2</a> shows exactly how.
+    </div>
     <div class="deadline">
       Webcourses@UCF deletes academic courses six years after they were last taught, and UCF keeps no copies.
       The first round, covering courses from Summer 2012 through Fall 2020, is <u>December 17, 2026</u>.
@@ -112,11 +119,15 @@
         </div>
       </div>
       <p class="meta" id="release-line"></p>
+      <p class="notice">Your Mac or PC will block the app the first time you open it, because it isn't an official
+        application. That's normal. Follow <a href="#open">step 2</a> to approve it.</p>
     </section>
 
     <section class="card" id="open">
       <h2><span class="num">2</span> Open it the first time</h2>
-      <p>The app isn't from an app store, so your computer asks you to confirm it once. After that it opens normally.</p>
+      <p>Because Canvas Course Backup isn't an official application (it isn't from UCF, Apple, or Microsoft, and it isn't
+        in an app store), <b>your computer will block it the first time</b>. This is expected. Approve it once using the
+        steps below, and after that it opens normally.</p>
       <div class="cols">
         <div id="open-mac">
           <h3>Mac</h3>

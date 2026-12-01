@@ -12,13 +12,16 @@ last taught. The first round, covering courses from Summer 2012 through Fall 202
 
 *This is an independent tool. UCF and Instructure (the company that makes Canvas) didn't make it and don't support it. It works with any Canvas site.*
 
+> **Heads-up:** because this isn't an official application, **both Macs and Windows PCs will block it the first time
+> you open it.** That's expected. Approve it once, as described in step 2 below.
+
 ---
 
 ## What you need
 
 - A Mac (macOS 11 or newer) or a Windows 10/11 computer
 - **Google Chrome or Microsoft Edge** installed (every Windows PC has Edge). The app borrows it so you can sign in.
-- Your usual Webcourses sign-in (NID and multi-factor). **No access token or IT request is needed.**
+- Your usual Webcourses sign-in (NID and multi-factor)
 - Free disk space. The app shows roughly how big each course is.
 
 ## 1. Download the app
