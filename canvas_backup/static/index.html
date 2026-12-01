@@ -52,6 +52,15 @@
   .howto details { margin-top: 12px; }
   .howto details[open] summary { margin-bottom: 6px; }
   .howto summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  .methods { border: 0; padding: 0; margin: 18px 0 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .methods legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
+  .method { display: flex; gap: 10px; align-items: flex-start; border: 2px solid var(--line); border-radius: 10px;
+            padding: 12px 14px; cursor: pointer; }
+  .method:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .method input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+  @media (max-width: 640px) { .methods { grid-template-columns: 1fr; } }
+  .signin-status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--accent-soft);
+                   border-radius: 10px; padding: 12px 14px; margin-top: 14px; font-weight: 600; }
   .copied { color: var(--ok); font-weight: 600; margin-left: 8px; font-size: .9rem; }
   .fine { color: var(--muted); font-size: .9rem; margin: 12px 0 0; }
   .error { color: var(--bad); font-weight: 600; margin: 10px 0 0; min-height: 0; }
@@ -118,6 +127,32 @@
       <label class="field" for="canvas-url">Your Canvas web address</label>
       <input type="text" id="canvas-url" autocomplete="url" spellcheck="false">
 
+      <fieldset class="methods">
+        <legend>How do you want to connect?</legend>
+        <label class="method"><input type="radio" name="method" value="browser" checked>
+          <span><b>Sign in with your browser</b><br><span class="hint">No token needed. Recommended.</span></span></label>
+        <label class="method"><input type="radio" name="method" value="token">
+          <span><b>Use an access token</b><br><span class="hint">If you already have one.</span></span></label>
+      </fieldset>
+
+      <div id="panel-browser">
+        <p>Click the button below. A new <span class="browser-name">Chrome</span> window opens at your Canvas site.
+          Sign in there the way you always do (NID and multi-factor). When you're signed in, that window
+          closes by itself and your courses appear here.</p>
+        <button type="button" class="primary big" id="browser-signin">Sign in</button>
+        <div class="signin-status" id="signin-status" hidden aria-live="polite">
+          <span class="spinner"></span><span id="signin-message"></span>
+          <button type="button" class="small" id="signin-cancel">Cancel</button>
+        </div>
+        <p class="error" id="browser-error" role="alert"></p>
+        <p class="ferpa" id="no-browser" hidden>Signing in this way needs <b>Google Chrome</b> or <b>Microsoft Edge</b>,
+          and neither was found on this computer. Install Chrome from google.com/chrome and reopen this app,
+          or choose <b>Use an access token</b> above.</p>
+        <p class="fine">The app never sees your password. It only uses your signed-in session to save your courses,
+          and forgets it when you quit.</p>
+      </div>
+
+      <div id="panel-token" hidden>
       <div class="howto">
         <div id="howto-request" hidden>
           <p><strong>First, request an access token</strong> &mdash; a code that lets this app see your courses.
@@ -153,9 +188,10 @@
       <p class="error" id="connect-error" role="alert"></p>
       <p class="fine">The token stays on this computer and is forgotten when you quit this app.
         It's only sent to your Canvas site. When you've finished, delete it in Canvas under Account &rsaquo; Settings &rsaquo; Approved Integrations.</p>
+      </div>
     </div>
     <div id="connected" class="connected" hidden>
-      Connected as <b id="user-name"></b> on <span id="user-site"></span>.
+      Connected as <b id="user-name"></b> on <span id="user-site"></span><span id="user-via"></span>.
       <button type="button" class="link" id="disconnect">Use a different account</button>
     </div>
   </section>
@@ -212,6 +248,11 @@
   <!-- Progress -->
   <section class="card" id="step-progress" aria-labelledby="h-progress" hidden>
     <h2 id="h-progress">Progress</h2>
+    <div class="ferpa" id="signin-banner" hidden>
+      Your Canvas sign-in expired, so some courses are paused. Sign in again and they'll pick up where they left off.
+      <div style="margin-top:8px"><button type="button" class="primary small" id="signin-again">Sign in again</button>
+        <span id="signin-again-status"></span></div>
+    </div>
     <p class="overall" id="overall" aria-live="polite"></p>
     <div id="alldone" class="alldone" hidden>All done. Your backups are in the folder below.</div>
     <div id="jobs"></div>
@@ -316,6 +357,56 @@
     setTimeout(() => { $("copied").textContent = ""; }, 4000);
   });
 
+  // ---- choosing how to connect ----
+  function currentMethod() { return document.querySelector('input[name="method"]:checked').value; }
+  function showMethod() {
+    const m = currentMethod();
+    $("panel-browser").hidden = m !== "browser";
+    $("panel-token").hidden = m !== "token";
+  }
+  document.querySelectorAll('input[name="method"]').forEach(r => r.addEventListener("change", showMethod));
+  function siteHost() { const b = normalizeUrl($("canvas-url").value); return b ? new URL(b).host : "Canvas"; }
+  function updateSigninLabel() { $("browser-signin").textContent = `Sign in to ${siteHost()}`; }
+  $("canvas-url").addEventListener("input", updateSigninLabel);
+
+  // ---- browser sign-in ----
+  let loginPoll = null;
+  async function startBrowserLogin(fromBanner) {
+    $("browser-error").textContent = "";
+    const base = fromBanner ? state.connectedSite : normalizeUrl($("canvas-url").value);
+    if (!base) { $("browser-error").textContent = "Enter your Canvas web address first."; return; }
+    try { await api("/api/browser-login", { canvas_url: base }); }
+    catch (e) { (fromBanner ? $("signin-again-status") : $("browser-error")).textContent = e.message; return; }
+    $("browser-signin").disabled = true; $("signin-again").disabled = true;
+    $("signin-status").hidden = fromBanner;
+    $("signin-message").textContent = "Opening your browser…";
+    clearInterval(loginPoll);
+    loginPoll = setInterval(async () => {
+      let st;
+      try { st = await api("/api/browser-login"); } catch (e) { return; }
+      $("signin-message").textContent = st.message || "";
+      if (fromBanner) $("signin-again-status").textContent = st.message || "";
+      if (["connected", "failed", "cancelled"].includes(st.state)) {
+        clearInterval(loginPoll);
+        $("browser-signin").disabled = false; $("signin-again").disabled = false;
+        $("signin-status").hidden = true;
+        if (st.state === "connected") {
+          $("signin-again-status").textContent = "";
+          try { localStorage.setItem("ccb-canvas-url", st.canvas_url); } catch (e) {}
+          const firstTime = !state.connectedSite || state.connectedSite !== st.canvas_url || !state.courses.length;
+          showConnected(st.user, st.canvas_url, "browser");
+          if (firstTime) loadCourses();
+          pollStatus();
+        } else if (st.state === "failed") {
+          (fromBanner ? $("signin-again-status") : $("browser-error")).textContent = st.message;
+        }
+      }
+    }, 1000);
+  }
+  $("browser-signin").addEventListener("click", () => startBrowserLogin(false));
+  $("signin-again").addEventListener("click", () => startBrowserLogin(true));
+  $("signin-cancel").addEventListener("click", () => api("/api/browser-login/cancel", {}).catch(() => {}));
+
   $("token").addEventListener("keydown", (e) => { if (e.key === "Enter") connect(); });
   $("connect").addEventListener("click", connect);
 
@@ -328,7 +419,7 @@
       const r = await api("/api/connect", { canvas_url: $("canvas-url").value, token });
       $("token").value = "";
       try { localStorage.setItem("ccb-canvas-url", r.canvas_url); } catch (e) {}
-      showConnected(r.user, r.canvas_url);
+      showConnected(r.user, r.canvas_url, "token");
       loadCourses();
     } catch (e) {
       $("connect-error").textContent = e.message;
@@ -337,9 +428,11 @@
     }
   }
 
-  function showConnected(user, site) {
+  function showConnected(user, site, via) {
+    state.connectedSite = site;
     $("connect-form").hidden = true; $("connected").hidden = false;
     $("user-name").textContent = user.name; $("user-site").textContent = site.replace(/^https?:\/\//, "");
+    $("user-via").textContent = via === "browser" ? " (signed in through your browser)" : via === "token" ? " (with an access token)" : "";
     $("num-1").textContent = "✓"; $("num-1").classList.add("done-num");
     $("step-courses").hidden = false; $("step-save").hidden = false;
   }
@@ -541,6 +634,7 @@
     if (failed) parts.push(`${failed} need${failed === 1 ? "s" : ""} attention`);
     $("overall").textContent = jobs.length ? parts.join(" · ") : "";
     $("alldone").hidden = !(jobs.length && !working && !failed);
+    $("signin-banner").hidden = !jobs.some(j => j.state === "failed" && j.needs_signin);
     $("cancel-all").hidden = !working;
     $("step-progress").hidden = jobs.length === 0;
   }
@@ -601,7 +695,13 @@
       $("choose-folder").hidden = !info.can_pick_folder;
       $("version").textContent = `Version ${info.version}`;
       $("logpath").textContent = info.log_file;
-      if (info.connected) { showConnected(info.user, info.canvas_url); loadCourses(); }
+      document.querySelectorAll(".browser-name").forEach(n => { n.textContent = info.browser || "Chrome or Edge"; });
+      if (!info.browser) {
+        $("no-browser").hidden = false; $("browser-signin").disabled = true;
+        document.querySelector('input[name="method"][value="token"]').checked = true;
+      }
+      showMethod(); updateSigninLabel();
+      if (info.connected) { showConnected(info.user, info.canvas_url, info.connected_via); loadCourses(); }
       else $("token").focus();
       pollStatus();
     } catch (e) {

@@ -8,15 +8,34 @@ A small Python program (standard library, plus `truststore`/`certifi` for certif
 2. shows a small Tk window ("running" / Open page / Quit), falling back to console mode if Tk isn't available;
 3. makes all Canvas API calls itself. Canvas doesn't send CORS headers, so a plain web page couldn't make them.
 
+It connects in one of two ways:
+
+- **Sign in with your browser (default, no token).** `browser_login.py` finds Chrome, Edge or Brave and opens it with
+  a throwaway profile (`--user-data-dir` in a temp folder) and `--remote-debugging-port=0`, pointed at the Canvas site.
+  The person signs in normally. Through the DevTools protocol (`Storage.getCookies`, the same interface Playwright
+  uses), the app reads the Canvas-domain cookies every ~1.5 s and tests them against `/api/v1/users/self`. Once that
+  succeeds, it closes the window and deletes the profile. From then on the client sends those cookies, plus Canvas's
+  `X-CSRF-Token` header (from the `_csrf_token` cookie) on POSTs, exactly as Canvas's own pages do.
+  Playwright itself isn't bundled: it would add ~100 MB and break the single universal Mac build.
+  - Tested against real webcourses.ucf.edu up to the point of signing in: the window receives `canvas_session`,
+    `_csrf_token` and `log_session_id`, and unauthenticated checks return
+    `{"status":"unauthenticated","errors":[{"message":"user authorization required"}]}`, which the app handles.
+  - If the session expires mid-run, affected courses pause with a **Sign in again** banner. Signing in again
+    swaps the cookies into the running client and restarts those courses automatically, resuming partial downloads.
+  - The DevTools port is open only on 127.0.0.1, only while the sign-in window is open (normally under a minute).
+- **Access token.** For anyone without Chrome or Edge. UCF tokens need a ServiceNow exception request.
+
 ```
 run.py                        entry point (PyInstaller + `python run.py`)
 canvas_backup/launcher.py     server thread, browser, Tk control window, folder picker
 canvas_backup/server.py       local HTTP API for the page (session key + Host check)
-canvas_backup/canvas.py       Canvas REST client: pagination, retries, rate limits, streaming downloads
+canvas_backup/canvas.py       Canvas REST client (token or signed-in session): pagination, retries, rate limits, downloads
+canvas_backup/browser_login.py   sign in through the user's Chrome/Edge and capture the session
 canvas_backup/jobs.py         per-course jobs (3 at a time): export → poll → download → verify → extras
 canvas_backup/static/index.html   the whole interface (no external assets)
 tests/mock_canvas.py          fake Canvas server for testing
-tests/test_e2e.py             38 automated checks against the fake server
+tests/test_e2e.py             38 automated checks against the fake server (token mode)
+tests/test_browser_signin.py  14 checks: real headless Chrome signs in to the fake Canvas, backs up, survives expiry
 tests/ui_walkthrough.py       headless-browser click-through with screenshots (needs playwright)
 packaging/                    PyInstaller spec + macOS entitlements
 site/                         the public download page (index.html) and its builder
@@ -50,6 +69,7 @@ optional: `assignments`, `enrollments`, `students/submissions`.
 pip install -r requirements.txt
 python run.py                # opens the browser; add --console to skip the Tk window
 python -m tests.test_e2e     # automated checks (default: 300 MB fake course)
+python -m tests.test_browser_signin   # needs Chrome; as root add CCB_BROWSER_ARGS=--no-sandbox
 ```
 
 ### Settings to update each deletion cycle (`canvas_backup/__init__.py`)
@@ -103,12 +123,11 @@ certificate or Microsoft's Azure Trusted Signing. UCF IT may also be able to sig
 
 ## Before handing this out
 
-- **Not yet verified:** the GitHub build workflow hasn't run yet, so the first run may need a small fix. The
-  course listing and export flow were tested against a fake Canvas built from Instructure's API documentation.
-  A live call to webcourses.ucf.edu confirmed connection, certificates and bad-token handling.
-  **Do a pilot with your own token on two or three old courses** before sharing.
-- **Token requests:** UCF faculty can't create their own tokens and must request an exception through ServiceNow.
-  The app and README send them there with ready-made request text. If many people will request tokens at once,
-  give Webcourses@UCF Support a heads-up so they expect the requests. The long-term alternative is a CDL-issued
-  developer key with an OAuth login, which would replace token requests altogether.
+- **Pilot first:** the course listing and export flow were tested against a fake Canvas built from Instructure's API
+  documentation. Live checks against webcourses.ucf.edu confirmed connection, certificates, bad-token handling, and the
+  browser sign-in up to the password step. **Sign in with your browser and back up two or three old courses** before
+  sharing, ideally on both a Mac and a Windows PC.
+- **Policy heads-up:** UCF restricted tokens deliberately. Browser sign-in only automates what each person could click
+  in **Settings → Export Course Content** themselves, using their own permissions. Still, tell Webcourses@UCF Support
+  before announcing it so it isn't mistaken for a workaround. Token requests (the fallback) go through ServiceNow.
 - **License:** add one before publishing (MIT is common for tools like this).

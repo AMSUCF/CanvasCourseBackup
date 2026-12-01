@@ -29,6 +29,11 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install -r requirements.txt
       - run: python -m tests.test_e2e 200
+      - name: Browser sign-in test (real Chrome, headless)
+        env:
+          CCB_BROWSER_HEADLESS: "1"
+          CCB_BROWSER_ARGS: "--no-sandbox"
+        run: python -m tests.test_browser_signin
 
   windows:
     needs: test

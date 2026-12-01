@@ -1,7 +1,7 @@
 """Canvas Course Backup: save Canvas course exports to your own computer."""
 
 APP_NAME = "Canvas Course Backup"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 DEFAULT_CANVAS_URL = "https://webcourses.ucf.edu"
 
 # --- Access-token request (shown only when the Canvas address is the site below) ---------------
@@ -11,8 +11,8 @@ DEFAULT_CANVAS_URL = "https://webcourses.ucf.edu"
 TOKEN_REQUEST_SITE = "webcourses.ucf.edu"
 TOKEN_REQUEST_URL = "https://cdl.ucf.edu/support/webcourses/contact/"
 TOKEN_REQUEST_NOTE = (
-    "Request it today. Approval can take a few days, and the first round of course deletions "
-    "is December 17, 2026."
+    "Most people don't need a token: signing in with your browser works without one. If you do need one, "
+    "request it today. Approval can take a few days, and the first round of course deletions is December 17, 2026."
 )
 TOKEN_REQUEST_TEXT = (
     "I am requesting a Webcourses@UCF (Canvas) API access token so I can export my old courses "

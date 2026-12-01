@@ -19,7 +19,7 @@ a = Analysis(
     [str(ROOT / "run.py")],
     pathex=[str(ROOT)],
     datas=[(str(ROOT / "canvas_backup" / "static"), "canvas_backup/static")],
-    hiddenimports=["truststore", "certifi"],
+    hiddenimports=["truststore", "certifi", "websocket"],
     excludes=["unittest", "pydoc", "test", "tests", "playwright"],
     noarchive=False,
 )

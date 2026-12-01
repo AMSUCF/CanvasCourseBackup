@@ -132,6 +132,8 @@ def main(argv=None):
         state.pick_folder = None
         _run_console(state, url)
     finally:
+        if state.login_cancel is not None:
+            state.login_cancel.set()  # closes a sign-in window that's still open
         state.manager.cancel()
         state.manager.keep_awake.set(False)
         httpd.shutdown()

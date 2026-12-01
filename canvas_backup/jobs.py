@@ -134,6 +134,7 @@ class Job:
         self.warnings = []
         self.notes = []  # informational; doesn't turn the course yellow
         self.can_files_only = False
+        self.needs_signin = False  # failed because the browser sign-in expired
         self.cancel = threading.Event()
         self.created = time.time()
         self.finished = None
@@ -158,6 +159,7 @@ class Job:
             "warnings": list(self.warnings),
             "notes": list(self.notes),
             "can_files_only": self.can_files_only,
+            "needs_signin": self.needs_signin,
         }
 
 
@@ -205,7 +207,8 @@ class JobManager:
                 job.export_type = "zip"
                 job.export_id = None
             job.update(state="queued", message="Waiting its turn", percent=None, bytes_done=0,
-                       bytes_total=None, warnings=[], notes=[], can_files_only=False, finished=None)
+                       bytes_total=None, warnings=[], notes=[], can_files_only=False, needs_signin=False,
+                       finished=None)
             job.cancel = threading.Event()
             self.q.put(job.id)
         self._update_awake()
@@ -219,6 +222,14 @@ class JobManager:
                     job.cancel.set()
                     if job.state == "queued":
                         job.update(state="cancelled", message="Cancelled")
+
+    def retry_signin_failures(self):
+        """Restart every course that stopped because the sign-in expired."""
+        with self.lock:
+            ids = [j.id for j in self.jobs.values() if j.state == "failed" and j.needs_signin]
+        for jid in ids:
+            self.retry(jid)
+        return len(ids)
 
     def clear_finished(self):
         with self.lock:
@@ -254,8 +265,13 @@ class JobManager:
             except ExportFailed as e:
                 job.update(state="failed", message=str(e), can_files_only=job.export_type == "common_cartridge")
             except CanvasError as e:
-                job.update(state="failed", message=str(e),
-                           can_files_only=job.export_type == "common_cartridge" and e.status not in (401, 403))
+                client = self.client
+                if e.status in (401, 403) and client is not None and client.session_mode and not client.session_alive():
+                    job.update(state="failed", needs_signin=True,
+                               message="Your Canvas sign-in expired. Click \u201cSign in again\u201d and this course will pick up where it left off.")
+                else:
+                    job.update(state="failed", message=str(e),
+                               can_files_only=job.export_type == "common_cartridge" and e.status not in (401, 403))
             except OSError as e:
                 if e.errno == errno.ENOSPC:
                     msg = "Your computer ran out of space. Free up space or choose another folder, then click Try again."
@@ -447,6 +463,8 @@ class JobManager:
                 raise
             except (CanvasError, IncompleteDownload) as e:
                 log.info("download attempt %s failed for course %s: %s", attempt, cid, e)
+                if isinstance(e, CanvasError) and e.status in (401, 403):
+                    raise  # not a flaky connection: permission or expired sign-in
                 if attempt == attempts:
                     raise CanvasError("The download kept getting interrupted. Click Try again to pick up where it left off.") from None
                 job.message = f"Connection interrupted; resuming (attempt {attempt + 1} of {attempts})…"

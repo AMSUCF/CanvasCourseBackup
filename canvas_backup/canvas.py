@@ -10,6 +10,7 @@ Design notes
 """
 
 import http.client
+import http.cookiejar
 import json
 import logging
 import random
@@ -104,6 +105,8 @@ def _backoff(attempt, retry_after=None):
 
 def _friendly_http_error(code, body):
     low = (body or "").lower()
+    if code == 401 and ("unauthenticated" in low or "authorization required" in low):
+        return "Your Canvas sign-in has expired or isn't valid. Sign in again."
     if code == 401:
         if "invalid access token" in low or "invalid_token" in low or "expired" in low:
             return "Canvas didn't accept that access token. It may be mistyped, expired, or deleted."
@@ -127,16 +130,47 @@ def _friendly_network_error(exc):
 
 
 class Canvas:
-    def __init__(self, base_url, token, timeout=60):
+    """Talks to Canvas either with an access token, or with the cookies of a browser
+    session the user signed in to (see browser_login.py)."""
+
+    def __init__(self, base_url, token=None, timeout=60, cookies=None):
         self.base = normalize_base_url(base_url)
         self.token = (token or "").strip()
-        if not self.token:
+        self.cookies = cookies
+        if not self.token and cookies is None:
             raise CanvasError("Please paste your Canvas access token.")
         self.timeout = timeout
-        self.opener = urllib.request.build_opener(
-            _StripAuthOnHostChange(),
-            urllib.request.HTTPSHandler(context=make_ssl_context()),
-        )
+        handlers = [_StripAuthOnHostChange(), urllib.request.HTTPSHandler(context=make_ssl_context())]
+        if cookies is not None:
+            # The jar only sends cookies back to the hosts that set them, and keeps
+            # them up to date when Canvas refreshes the session.
+            handlers.append(urllib.request.HTTPCookieProcessor(cookies))
+        self.opener = urllib.request.build_opener(*handlers)
+
+    @property
+    def session_mode(self):
+        return self.cookies is not None and not self.token
+
+    def replace_cookies(self, jar):
+        """After the user signs in again, swap in the fresh session (jobs keep their client)."""
+        self.cookies.clear()
+        for cookie in jar:
+            self.cookies.set_cookie(cookie)
+
+    def _csrf_token(self):
+        host = urllib.parse.urlsplit(self.base).hostname
+        for cookie in self.cookies or []:
+            if cookie.name == "_csrf_token" and host and host.endswith(cookie.domain.lstrip(".")):
+                return urllib.parse.unquote(cookie.value)
+        return None
+
+    def session_alive(self):
+        """False only when Canvas clearly says the signed-in session is gone."""
+        try:
+            self.request_json("GET", "/api/v1/users/self", retries=1)
+            return True
+        except CanvasError as e:
+            return e.status not in (401, 403)
 
     # -- low level -------------------------------------------------------------
 
@@ -149,8 +183,12 @@ class Canvas:
     def _open(self, url, method="GET", data=None, headers=None, auth=True, timeout=None):
         req = urllib.request.Request(url, data=data, method=method)
         req.add_header("User-Agent", USER_AGENT)
-        if auth:
+        if auth and self.token:
             req.add_header("Authorization", f"Bearer {self.token}")
+        if self.session_mode and method not in ("GET", "HEAD"):
+            csrf = self._csrf_token()  # Canvas requires this for signed-in (cookie) requests that change things
+            if csrf:
+                req.add_header("X-CSRF-Token", csrf)
         for key, value in (headers or {}).items():
             req.add_header(key, value)
         return self.opener.open(req, timeout=timeout or self.timeout)

@@ -24,7 +24,8 @@ def main(shots):
     mock = subprocess.Popen([sys.executable, "-m", "tests.mock_canvas", str(tmp / "mock")], cwd=ROOT,
                             env=dict(env, BIG_MB="120", THROTTLE="0.03"), stdout=subprocess.PIPE, text=True)
     canvas_base = mock.stdout.readline().strip()
-    app_env = dict(env, HOME=str(tmp / "home"))
+    app_env = dict(env, HOME=str(tmp / "home"), CCB_BROWSER_HEADLESS="1",
+                   CCB_BROWSER_ARGS="--no-sandbox" if os.geteuid() == 0 else "")
     (tmp / "home" / "Downloads").mkdir(parents=True)
     app = subprocess.Popen([sys.executable, "run.py", "--no-browser", "--console"], cwd=ROOT, env=app_env,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -47,6 +48,9 @@ def main(shots):
             page.goto(url)
             page.wait_for_selector("#canvas-url")
             page.wait_for_function("document.getElementById('request-text').value.length > 0")
+            print("browser sign-in is the default:", page.is_visible("#browser-signin"), "|", page.inner_text("#browser-signin"))
+            page.screenshot(path=str(shots / "0-connect-browser.png"), full_page=True)
+            page.check("input[name=method][value=token]")
             print("UCF request steps shown:", page.is_visible("#howto-request"))
             print("self-service steps collapsed:", not page.eval_on_selector("#self-details", "d => d.open"))
             page.context.grant_permissions(["clipboard-read", "clipboard-write"])
@@ -68,8 +72,13 @@ def main(shots):
             print("bad-token message:", page.inner_text("#connect-error"))
             page.screenshot(path=str(shots / "2-bad-token.png"), full_page=False)
 
-            page.fill("#token", "test-token-123")
-            page.press("#token", "Enter")
+            # Switch back and sign in through the browser instead (headless Chrome + self-submitting fake sign-in page).
+            page.check("input[name=method][value=browser]")
+            page.click("#browser-signin")
+            page.wait_for_selector("#signin-status:not([hidden])")
+            print("sign-in status:", page.inner_text("#signin-message"))
+            page.wait_for_selector("#connected:not([hidden])", timeout=60000)
+            print("connected line:", page.inner_text("#connected").replace("Use a different account", "").strip())
             page.wait_for_selector("#courses-ui:not([hidden])", timeout=30000)
             page.select_option("#year", "2021")
             page.click("#select-before")

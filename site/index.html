@@ -78,37 +78,21 @@
 <div class="wrap">
   <header>
     <h1>Canvas Course Backup</h1>
-    <p class="lede">A free app that saves complete copies of your old Webcourses@UCF courses to your own computer before they're deleted.</p>
+    <p class="lede">A free app that saves complete copies of your old Webcourses@UCF courses to your own computer before they're deleted. No token or IT request needed: you sign in the way you always do.</p>
     <div class="deadline">
       Webcourses@UCF deletes academic courses six years after they were last taught, and UCF keeps no copies.
       The first round, covering courses from Summer 2012 through Fall 2020, is <u>December 17, 2026</u>.
       (<a href="https://cdl.ucf.edu/webcoursesucf-course-retention-and-deletion-preparation/">UCF's announcement</a>)
     </div>
     <nav class="toc" aria-label="On this page">
-      <a href="#token">1. Request a token</a><a href="#download">2. Download</a><a href="#open">3. Open it</a>
-      <a href="#use">4. Back up</a><a href="#help">Help</a>
+      <a href="#download">1. Download</a><a href="#open">2. Open it</a><a href="#use">3. Sign in &amp; back up</a>
+      <a href="#token">No Chrome or Edge?</a><a href="#help">Help</a>
     </nav>
   </header>
 
   <main>
-    <section class="card" id="token">
-      <h2><span class="num">1</span> Request an access token (do this first)</h2>
-      <p>The app needs an <b>access token</b>, a code that lets it see your courses. UCF faculty can't create these
-        themselves, so you request one through a short form. Approval can take a few days.</p>
-      <p class="urgent" id="token-note"></p>
-      <ol>
-        <li><a class="btn primary small" id="token-form" href="#" target="_blank" rel="noopener">Open the access token request form</a>
-          <br><span class="meta">UCF's ServiceNow site. Sign in with your NID.</span></li>
-        <li>Ask for a <b>Canvas access token</b>, and paste this into the description:
-          <textarea id="token-text" readonly rows="8" aria-label="Explanation to paste into the request"></textarea>
-          <button type="button" class="btn small" id="copy">Copy this text</button><span class="copied" id="copied" aria-live="polite"></span></li>
-        <li>When your request is approved, follow UCF's instructions to get the token. Keep it private until you paste it into the app.</li>
-      </ol>
-      <p class="meta">While you wait for approval, you can go ahead and download the app.</p>
-    </section>
-
     <section class="card" id="download">
-      <h2><span class="num">2</span> Download the app</h2>
+      <h2><span class="num">1</span> Download the app</h2>
       <p class="notice" id="phone-note" hidden>You're on a phone or tablet. Open this page on the Mac or Windows computer
         where you want to save your courses. You can email yourself the link.</p>
       <div class="downloads">
@@ -131,7 +115,7 @@
     </section>
 
     <section class="card" id="open">
-      <h2><span class="num">3</span> Open it the first time</h2>
+      <h2><span class="num">2</span> Open it the first time</h2>
       <p>The app isn't from an app store, so your computer asks you to confirm it once. After that it opens normally.</p>
       <div class="cols">
         <div id="open-mac">
@@ -159,10 +143,13 @@
     </section>
 
     <section class="card" id="use">
-      <h2><span class="num">4</span> Back up your courses</h2>
+      <h2><span class="num">3</span> Sign in and back up your courses</h2>
+      <p class="notice">You'll need <b>Google Chrome</b> or <b>Microsoft Edge</b> installed (every Windows PC has Edge).
+        You don't have to use it day to day. The app just borrows it for signing in.</p>
       <p>The backup page walks you through three steps:</p>
       <ol>
-        <li><b>Connect to Canvas:</b> paste your access token and click <b>Connect</b>.</li>
+        <li><b>Connect to Canvas:</b> click <b>Sign in to webcourses.ucf.edu</b>. A new Chrome or Edge window opens.
+          Sign in there as usual (NID and multi-factor). When you're done, the window closes by itself and your courses appear.</li>
         <li><b>Choose courses:</b> your oldest courses are listed first. To pick everything in the December 17 round, use
           <b>Select every course that started before 2021</b>.</li>
         <li><b>Save:</b> click <b>Back up</b>. Canvas prepares each course before it downloads, so large courses take a while.
@@ -184,12 +171,33 @@
       <h3>When you're done</h3>
       <ul>
         <li>Click <b>Quit the app</b> on the backup page, or close the small window.</li>
-        <li>Delete your token in Canvas under <b>Account → Settings → Approved Integrations</b> (trash icon). If you can't, ask Webcourses@UCF Support to remove it.</li>
+        <li>If you used an access token, delete it in Canvas under <b>Account → Settings → Approved Integrations</b> (trash icon).</li>
       </ul>
+    </section>
+
+    <section class="card" id="token">
+      <h2>No Chrome or Edge? Request an access token</h2>
+      <p>Most people don't need this. If signing in with your browser doesn't work for you (for example, if you can't
+        install Chrome or Edge), the app can use an <b>access token</b> instead. UCF faculty can't create these
+        themselves, so you request one through a short form. Approval can take a few days.</p>
+      <p class="urgent" id="token-note"></p>
+      <ol>
+        <li><a class="btn primary small" id="token-form" href="#" target="_blank" rel="noopener">Open the access token request form</a>
+          <br><span class="meta">UCF's ServiceNow site. Sign in with your NID.</span></li>
+        <li>Ask for a <b>Canvas access token</b>, and paste this into the description:
+          <textarea id="token-text" readonly rows="8" aria-label="Explanation to paste into the request"></textarea>
+          <button type="button" class="btn small" id="copy">Copy this text</button><span class="copied" id="copied" aria-live="polite"></span></li>
+        <li>When your request is approved, follow UCF's instructions to get the token. In the app, choose <b>Use an access token</b> and paste it in.</li>
+      </ol>
     </section>
 
     <section class="card" id="help">
       <h2>Help</h2>
+      <details><summary>The sign-in window didn't open, or the app says Chrome or Edge wasn't found</summary>
+        <p>Install <a href="https://www.google.com/chrome/">Google Chrome</a>, quit Canvas Course Backup, and open it again.
+          If you can't install software on your computer, use an <a href="#token">access token</a> instead.</p></details>
+      <details><summary>"Your Canvas sign-in expired"</summary>
+        <p>Long backups can outlast a Canvas sign-in. Click <b>Sign in again</b> on the backup page. Paused courses continue from where they stopped.</p></details>
       <details><summary>"Canvas didn't accept that access token"</summary>
         <p>Copy the whole token again, with no spaces before or after it. If it still fails, the token may have expired. Request a new one.</p></details>
       <details><summary>"Canvas couldn't package this course"</summary>
@@ -201,10 +209,12 @@
       <details><summary>My token request hasn't been answered</summary>
         <p>Contact Webcourses@UCF Support (407-823-0407, <a href="mailto:webcourses@ucf.edu">webcourses@ucf.edu</a>) and mention the December 17 deletion date.</p></details>
       <details><summary>Is it safe? Where does my information go?</summary>
-        <p>The app runs entirely on your computer and talks only to Webcourses@UCF. Your token is kept in memory only,
-          never saved, and forgotten when you quit. Nothing is sent anywhere else. The source code is public on GitHub.</p></details>
+        <p>The app runs entirely on your computer and talks only to Webcourses@UCF. You type your password into the real
+          UCF sign-in page, never into the app. The app keeps only the signed-in session (or token), in memory, and
+          forgets it when you quit. The sign-in window uses a temporary, separate browser profile that's deleted afterward.
+          Nothing is sent anywhere else. The source code is public on GitHub.</p></details>
       <details><summary>Can I use it with another school's Canvas?</summary>
-        <p>Yes. Change the Canvas web address on the first screen. Most schools still let you create a token yourself, and the app shows how.</p></details>
+        <p>Yes. Change the Canvas web address on the first screen, then sign in with your browser as usual.</p></details>
       <details><summary>Something else went wrong</summary>
         <p>The bottom of the backup page shows where the app's log file is. The log never contains your token.
           <a id="issues-link" href="#">Report the problem</a> and attach the log if you can.</p></details>

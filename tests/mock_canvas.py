@@ -10,7 +10,9 @@ Canvas API the app uses, plus the awkward real-world behaviour:
 """
 
 import datetime as dt
+import http.cookies
 import json
+import secrets
 import os
 import re
 import shutil
@@ -54,6 +56,14 @@ class World:
         self.exports_started = []
         self.canvas_base = None
         self.files_base = None
+        # Browser sign-in simulation
+        self.sessions = set()
+        self.csrf = "csrf+token/with=odd&chars"
+        self.auto_login = True
+        self.logins = 0
+        self.csrf_ok = 0
+        self.csrf_rejected = 0
+        self.session_api_calls = 0
 
         self.courses = [
             course(101, "Literary Theory", "ENG3014-15Fall", "Fall 2015", "2015-08-24T04:00:00Z", enr_state="completed"),
@@ -163,8 +173,15 @@ def make_handlers(world: World):
         def log_message(self, *a):
             pass
 
+        def _session(self):
+            jar = http.cookies.SimpleCookie(self.headers.get("Cookie") or "")
+            sid = jar["canvas_session"].value if "canvas_session" in jar else None
+            return sid if sid in world.sessions else None
+
         def _json(self, code, obj, headers=None):
             body = json.dumps(obj).encode()
+            if self._session() and not self.headers.get("Authorization"):
+                body = b"while(1);" + body  # Canvas prefixes JSON for cookie-authenticated requests
             self.send_response(code)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -173,16 +190,45 @@ def make_handlers(world: World):
             self.end_headers()
             self.wfile.write(body)
 
-        def _authed(self):
-            if self.headers.get("Authorization") != f"Bearer {TOKEN}":
+        def _authed(self, write=False):
+            if self.headers.get("Authorization") == f"Bearer {TOKEN}":
+                return True
+            if self._session():
+                world.session_api_calls += 1
+                if write:
+                    if self.headers.get("X-CSRF-Token") != world.csrf:
+                        world.csrf_rejected += 1
+                        self._json(422, {"errors": [{"message": "Invalid authenticity token"}]})
+                        return False
+                    world.csrf_ok += 1
+                return True
+            if self.headers.get("Authorization"):
                 self._json(401, {"errors": [{"message": "Invalid access token."}]})
-                return False
-            return True
+            else:
+                self._json(401, {"status": "unauthenticated", "errors": [{"message": "user authorization required"}]})
+            return False
+
+        def _html(self, code, html, headers=None):
+            body = html.encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            for k, v in (headers or []):
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body)
 
         def do_GET(self):
             parsed = urllib.parse.urlsplit(self.path)
             q = urllib.parse.parse_qs(parsed.query)
             path = parsed.path
+            if path in ("/", "/login"):
+                if self._session():
+                    return self._html(200, "<h1>Dashboard</h1>")
+                anon = [("Set-Cookie", f"_csrf_token={urllib.parse.quote(world.csrf, safe='')}; Path=/")]
+                auto = "<script>setTimeout(() => document.forms[0].submit(), 800)</script>" if world.auto_login else ""
+                return self._html(200, "<h1>UCF sign-in</h1><form method=post action=/login>"
+                                       "<input name=nid><input name=password type=password><button>Sign in</button></form>" + auto, anon)
             m = re.fullmatch(r"/files/(\d+)/download", path)
             if m:
                 fid = int(m.group(1))
@@ -265,7 +311,17 @@ def make_handlers(world: World):
         def do_POST(self):
             length = int(self.headers.get("Content-Length") or 0)
             form = urllib.parse.parse_qs(self.rfile.read(length).decode())
-            if not self._authed():
+            if self.path == "/login":
+                sid = secrets.token_hex(16)
+                world.sessions.add(sid)
+                world.logins += 1
+                self.send_response(302)
+                self.send_header("Set-Cookie", f"canvas_session={sid}; Path=/; HttpOnly")
+                self.send_header("Location", "/")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            if not self._authed(write=True):
                 return
             m = re.fullmatch(r"/api/v1/courses/(\d+)/content_exports", self.path)
             if m:

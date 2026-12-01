@@ -16,7 +16,8 @@ from pathlib import Path
 
 from . import (APP_NAME, DEFAULT_CANVAS_URL, TOKEN_REQUEST_NOTE, TOKEN_REQUEST_SITE, TOKEN_REQUEST_TEXT,
                TOKEN_REQUEST_URL, VERSION)
-from .canvas import Canvas, CanvasError
+from . import browser_login
+from .canvas import Canvas, CanvasError, Cancelled, normalize_base_url
 from .jobs import JobManager, already_saved, display_path
 from .util import default_backup_dir, log_file_path, open_in_file_manager, resource_dir
 
@@ -34,6 +35,10 @@ class AppState:
         self.pick_folder = None  # set by the launcher when a native folder dialog is available
         self.quit_requested = threading.Event()
         self.port = None
+        self.lock = threading.RLock()
+        self.login = {"state": "idle", "message": ""}
+        self.login_cancel = None
+        self.login_thread = None
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -105,6 +110,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._courses(refresh="refresh=1" in self.path)
             if path == "/api/status":
                 return self._status()
+            if path == "/api/browser-login":
+                return self._send(200, dict(self.state.login, user=self.state.user))
             self._error(404, "Not found")
         except CanvasError as e:
             self._error(502, str(e))
@@ -122,6 +129,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._connect(body)
             if path == "/api/disconnect":
                 return self._disconnect()
+            if path == "/api/browser-login":
+                return self._browser_login(body)
+            if path == "/api/browser-login/cancel":
+                if self.state.login_cancel is not None:
+                    self.state.login_cancel.set()
+                return self._send(200, {"ok": True})
             if path == "/api/start":
                 return self._start(body)
             if path == "/api/retry":
@@ -144,6 +157,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(409, {"error": "Backups are still running.", "active": True})
                 self._send(200, {"ok": True})
                 self.state.manager.cancel()
+                if self.state.login_cancel is not None:
+                    self.state.login_cancel.set()
                 self.state.quit_requested.set()
                 return
             self._error(404, "Not found")
@@ -162,7 +177,9 @@ class Handler(BaseHTTPRequestHandler):
             "version": VERSION,
             "default_canvas_url": DEFAULT_CANVAS_URL,
             "connected": s.client is not None,
+            "connected_via": ("browser" if s.client.session_mode else "token") if s.client else None,
             "user": s.user,
+            "browser": (browser_login.find_browser() or (None,))[0],
             "canvas_url": s.client.base if s.client else None,
             "backup_dir": display_path(s.backup_dir),
             "can_pick_folder": s.pick_folder is not None,
@@ -196,6 +213,21 @@ class Handler(BaseHTTPRequestHandler):
         self.state.manager.set_client(client, me["id"])
         log.info("Connected to %s as user %s", client.base, me["id"])
         return self._send(200, {"ok": True, "user": self.state.user, "canvas_url": client.base})
+
+    def _browser_login(self, body):
+        s = self.state
+        with s.lock:
+            if s.login_thread is not None and s.login_thread.is_alive():
+                return self._send(200, dict(s.login, user=s.user))
+            base = normalize_base_url(body.get("canvas_url") or DEFAULT_CANVAS_URL)
+            if s.manager.active_count() and s.client is not None and s.client.base != base:
+                return self._error(409, "Wait for the current backups to finish before switching Canvas sites.")
+            s.login = {"state": "starting", "message": "Opening your browser…"}
+            s.login_cancel = threading.Event()
+            s.login_thread = threading.Thread(target=_run_browser_login, args=(s, base, s.login_cancel),
+                                              name="browser-login", daemon=True)
+            s.login_thread.start()
+        return self._send(200, dict(s.login, user=s.user))
 
     def _disconnect(self):
         if self.state.manager.active_count():
@@ -269,6 +301,42 @@ class Handler(BaseHTTPRequestHandler):
             return self._error(400, "Please enter a full folder location.")
         self.state.backup_dir = folder
         return self._send(200, {"folder": display_path(folder)})
+
+
+def _run_browser_login(s: AppState, base, cancel):
+    def status(state, message):
+        s.login = {"state": state, "message": message}
+
+    try:
+        jar, me = browser_login.sign_in(base, status=status, cancel=cancel)
+    except Cancelled:
+        s.login = {"state": "cancelled", "message": "Sign-in cancelled."}
+        return
+    except browser_login.BrowserLoginError as e:
+        s.login = {"state": "failed", "message": str(e)}
+        return
+    except Exception as e:  # noqa: BLE001
+        log.exception("browser sign-in failed")
+        s.login = {"state": "failed", "message": f"Signing in didn't work ({type(e).__name__}). Please try again."}
+        return
+    with s.lock:
+        same_person = (s.client is not None and s.client.session_mode and s.client.base == base
+                       and s.user is not None and s.user.get("id") == me["id"])
+        if same_person:
+            s.client.replace_cookies(jar)  # running backups keep going with the fresh sign-in
+        else:
+            if s.manager.active_count():
+                s.login = {"state": "failed",
+                           "message": "You signed in as a different person. Finish or cancel the running backups first."}
+                return
+            client = Canvas(base, cookies=jar)
+            s.client = client
+            s.courses = None
+            s.manager.set_client(client, me["id"])
+        s.user = {"id": me["id"], "name": me.get("name") or me.get("short_name") or "you"}
+        restarted = s.manager.retry_signin_failures()
+        s.login = {"state": "connected", "message": "Signed in.", "canvas_url": base, "restarted": restarted}
+    log.info("Connected to %s through browser sign-in (restarted %s paused courses)", base, restarted)
 
 
 def make_server(state: AppState, port=0):
