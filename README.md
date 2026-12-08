@@ -3,11 +3,6 @@
 Save complete copies of your Canvas courses to your own computer: pages, assignments,
 quizzes, discussions, modules, and uploaded files. If you want them, it can also save grades and student submissions.
 
-**Why now?** Webcourses@UCF is deleting academic courses six years after the semester they were
-last taught. The first round, covering courses from Summer 2012 through Fall 2020, is scheduled for
-**December 17, 2026**. UCF keeps no copies of deleted courses.
-([UCF's announcement](https://cdl.ucf.edu/webcoursesucf-course-retention-and-deletion-preparation/))
-
 **👉 Download page with step-by-step instructions: https://anastasiasalter.net/CanvasCourseBackup/**
 
 *This is an independent tool. UCF and Instructure (the company that makes Canvas) didn't make it and don't support it. It works with any Canvas site.*
@@ -53,8 +48,8 @@ Keep that small window open until your backups finish.
 1. **Connect to Canvas.** Click **Sign in to webcourses.ucf.edu**. A new Chrome or Edge window opens at Webcourses.
    Sign in there the way you always do. When you're signed in, the window closes by itself and your courses appear.
    You type your password only into the real UCF sign-in page, never into the app.
-2. **Choose courses.** Your oldest courses are listed first. To pick everything in UCF's first deletion round,
-   use **Select every course that started before 2021**. You can also tick courses one at a time.
+2. **Choose courses.** Your oldest courses are listed first. To pick your older courses all at once,
+   use **Select every course that started before…** and choose a year. You can also tick courses one at a time.
 3. **Save.** Leave the folder as it is, or choose another one. Click **Back up**.
 
 Canvas prepares each course before it downloads, so a large course can take a while. You can keep working

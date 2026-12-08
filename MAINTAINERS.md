@@ -78,8 +78,7 @@ python -m tests.test_browser_signin   # needs Chrome; as root add CCB_BROWSER_AR
 | `DEFAULT_CANVAS_URL` | Canvas address pre-filled on the page. Users can edit it, and the browser remembers the last one used. |
 | `VERSION` | Shown in the app's footer. |
 
-Each deletion cycle, update the deadline in `README.md` and the banner in `site/index.html`. Pushing
-to `main` refreshes the download page right away.
+Pushing to `main` refreshes the download page right away.
 
 ## Making downloadable apps
 
@@ -95,7 +94,6 @@ to `main` refreshes the download page right away.
 `site/index.html` is plain HTML. `site/build_site.py` fills in the latest release links. The
 **Publish download page** workflow runs when `site/` or `canvas_backup/__init__.py` changes, after every release, or by hand.
 Preview locally with `python site/build_site.py /tmp/site && open /tmp/site/index.html`.
-The deadline banner at the top of `site/index.html` is plain text, so update it each deletion cycle.
 
 The Mac build uses the python.org *universal2* Python, so one app runs on both Intel and Apple-silicon Macs.
 
