@@ -63,9 +63,9 @@ def main():
     app.call("/api/browser-login", {"canvas_url": world.canvas_base})
     st = wait_login(app)
     check(st["state"] == "connected" and st["user"]["name"] == "Test Professor",
-          f"signs in through Chrome with no token ({time.time() - t0:.1f}s): {st['state']} {st.get('message')}")
+          f"signs in through Chrome ({time.time() - t0:.1f}s): {st['state']} {st.get('message')}")
     _, info = app.call("/api/info")
-    check(info["connected_via"] == "browser", "app reports it's connected through the browser")
+    check(info["connected"] and info["canvas_url"] == world.canvas_base, "app reports it's connected")
     leftover = set(glob.glob(os.path.join(tempfile.gettempdir(), "ccb-signin-*"))) - profiles_before
     check(not leftover, "temporary browser profile deleted after sign-in")
 
@@ -77,10 +77,11 @@ def main():
     jobs = {j["course"]["id"]: j for j in app.wait_idle()}
     for cid, j in sorted(jobs.items()):
         print(f"   course {cid}: {j['state']:9} {j['message']}")
-    check(all(j["state"] in ("done", "warning") for j in jobs.values()), "three courses backed up without a token")
+    check(all(j["state"] in ("done", "warning") for j in jobs.values()), "three courses backed up on the signed-in session")
     check(world.csrf_ok >= 3 and world.csrf_rejected == 0, f"exports started with Canvas's CSRF check satisfied ({world.csrf_ok} ok)")
     big = next(Path(jobs[102]["folder"]).glob("*.imscc"), None)
     check(big and big.stat().st_size == world.cc_big.stat().st_size, "large course downloaded intact")
+    check(world.signin_sent_to_filehost == 0, "sign-in never sent to the separate file host")
     check((Path(jobs[106]["folder"]) / "Submissions").is_dir(), "student submissions saved via the session too")
 
     # -- sign-in expires mid-run, person signs in again, course resumes by itself --

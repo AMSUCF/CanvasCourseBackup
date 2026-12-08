@@ -4,6 +4,7 @@ Run:  python -m tests.test_e2e [big_mb]
 """
 
 import csv
+import http.cookiejar
 import json
 import os
 import resource
@@ -18,6 +19,7 @@ from pathlib import Path
 os.environ["NO_PROXY"] = os.environ["no_proxy"] = "127.0.0.1,localhost"
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from canvas_backup.canvas import Canvas  # noqa: E402
 from canvas_backup.server import AppState, make_server  # noqa: E402
 from tests import mock_canvas  # noqa: E402
 
@@ -53,6 +55,21 @@ class App:
         except urllib.error.HTTPError as e:
             return e.code, json.loads(e.read() or b"{}")
 
+    def sign_in(self, world, address=None):
+        """Sign in to the fake Canvas and hand the app that session, standing in for the
+        browser sign-in (which tests.test_browser_signin covers with a real browser)."""
+        jar = http.cookiejar.CookieJar()
+        web = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPCookieProcessor(jar))
+        web.open(world.canvas_base + "/", timeout=30).close()
+        web.open(world.canvas_base + "/login", data=b"nid=test", timeout=30).close()
+        client = Canvas(address or world.canvas_base, cookies=jar)
+        me = client.get_self()
+        self.state.client = client
+        self.state.user = {"id": me["id"], "name": me["name"]}
+        self.state.courses = None
+        self.state.manager.set_client(client, me["id"])
+        return me
+
     def wait_idle(self, timeout=600):
         t0 = time.time()
         while time.time() - t0 < timeout:
@@ -73,15 +90,17 @@ def main():
 
     # -- security --
     code, _ = app.call("/api/info", key=False)
-    check(code == 403, "API refuses requests without the session key")
+    check(code == 403, "app refuses requests without the session key")
     code, _ = app.call("/api/info", host="evil.example:80")
-    check(code == 403, "API refuses requests with a foreign Host header (DNS rebinding)")
+    check(code == 403, "app refuses requests with a foreign Host header (DNS rebinding)")
 
     # -- connect --
-    code, r = app.call("/api/connect", {"canvas_url": world.canvas_base, "token": "wrong"})
-    check(code >= 400 and "didn't accept" in r.get("error", ""), f"bad token gives a plain-language error: {r.get('error')!r}")
-    code, r = app.call("/api/connect", {"canvas_url": world.canvas_base + "/courses/123", "token": mock_canvas.TOKEN})
-    check(code == 200 and r["user"]["name"] == "Test Professor", "connects with a good token (and tolerates a pasted course URL)")
+    code, r = app.call("/api/courses")
+    check(code == 401, "course list needs a sign-in first")
+    me = app.sign_in(world, world.canvas_base + "/courses/123")
+    _, info = app.call("/api/info")
+    check(me["name"] == "Test Professor" and info["connected"] and info["canvas_url"] == world.canvas_base,
+          "connects with a signed-in session (and tolerates a pasted course URL)")
 
     # -- courses --
     code, r = app.call("/api/courses")
@@ -125,7 +144,7 @@ def main():
     check(j["state"] in ("done", "warning") and big_file and big_file.stat().st_size == world.cc_big.stat().st_size,
           f"large course saved intact ({big_file.stat().st_size / 1e6:.0f} MB)" if big_file else "large course saved")
     check(world.range_requests >= 1, "interrupted download resumed with a Range request instead of restarting")
-    check(world.auth_rejected_on_filehost == 0, "token never sent to the separate file host")
+    check(world.signin_sent_to_filehost == 0, "sign-in never sent to the separate file host")
     check(not list(Path(j["folder"]).glob("*.part")), "no partial files left behind")
 
     j = jobs[103]

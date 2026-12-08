@@ -27,9 +27,9 @@
          background: var(--accent); color: var(--accent-ink); font-size: .95rem; flex: none; }
   .done-num { background: var(--ok); }
   label.field { display: block; font-weight: 600; margin: 14px 0 6px; }
-  input[type=text], input[type=password], input[type=search], select {
+  input[type=text], input[type=search], select {
     font: inherit; padding: 10px 12px; border: 1px solid #b9b6ac; border-radius: 8px; background: #fff; color: var(--ink); }
-  input[type=text], input[type=password], input[type=search] { width: 100%; }
+  input[type=text], input[type=search] { width: 100%; }
   input:focus, select:focus, button:focus-visible { outline: 3px solid #8cc2e6; outline-offset: 1px; }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .row > input { flex: 1; min-width: 220px; }
@@ -42,26 +42,8 @@
   button.big { font-size: 1.1rem; padding: 12px 24px; margin-top: 18px; }
   button.link { border: 0; background: none; color: var(--accent); padding: 0; text-decoration: underline; }
   button.small { padding: 5px 11px; font-size: .9rem; }
-  .howto { background: var(--accent-soft); border-radius: 10px; padding: 14px 18px; margin: 16px 0 4px; }
-  .howto p { margin: 0 0 6px; }
-  .howto ol { margin: 0; padding-left: 1.3rem; }
-  .howto li { margin: 5px 0; }
-  .howto .urgent { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 8px 12px; margin: 8px 0 10px; font-weight: 600; }
-  .howto textarea { display: block; width: 100%; margin: 8px 0 6px; font: inherit; font-size: .92rem; line-height: 1.45;
-                    padding: 10px 12px; border: 1px solid #b9b6ac; border-radius: 8px; background: #fff; color: var(--ink); resize: vertical; }
-  .howto details { margin-top: 12px; }
-  .howto details[open] summary { margin-bottom: 6px; }
-  .howto summary { cursor: pointer; color: var(--accent); font-weight: 600; }
-  .methods { border: 0; padding: 0; margin: 18px 0 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .methods legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
-  .method { display: flex; gap: 10px; align-items: flex-start; border: 2px solid var(--line); border-radius: 10px;
-            padding: 12px 14px; cursor: pointer; }
-  .method:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
-  .method input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: none; }
-  @media (max-width: 640px) { .methods { grid-template-columns: 1fr; } }
   .signin-status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--accent-soft);
                    border-radius: 10px; padding: 12px 14px; margin-top: 14px; font-weight: 600; }
-  .copied { color: var(--ok); font-weight: 600; margin-left: 8px; font-size: .9rem; }
   .fine { color: var(--muted); font-size: .9rem; margin: 12px 0 0; }
   .error { color: var(--bad); font-weight: 600; margin: 10px 0 0; min-height: 0; }
   .error:empty { display: none; }
@@ -127,14 +109,6 @@
       <label class="field" for="canvas-url">Your Canvas web address</label>
       <input type="text" id="canvas-url" autocomplete="url" spellcheck="false">
 
-      <fieldset class="methods">
-        <legend>How do you want to connect?</legend>
-        <label class="method"><input type="radio" name="method" value="browser" checked>
-          <span><b>Sign in with your browser</b><br><span class="hint">No token needed. Recommended.</span></span></label>
-        <label class="method"><input type="radio" name="method" value="token">
-          <span><b>Use an access token</b><br><span class="hint">If you already have one.</span></span></label>
-      </fieldset>
-
       <div id="panel-browser">
         <p>Click the button below. A new <span class="browser-name">Chrome</span> window opens at your Canvas site.
           Sign in there the way you always do (NID and multi-factor). When you're signed in, that window
@@ -145,53 +119,14 @@
           <button type="button" class="small" id="signin-cancel">Cancel</button>
         </div>
         <p class="error" id="browser-error" role="alert"></p>
-        <p class="ferpa" id="no-browser" hidden>Signing in this way needs <b>Google Chrome</b> or <b>Microsoft Edge</b>,
-          and neither was found on this computer. Install Chrome from google.com/chrome and reopen this app,
-          or choose <b>Use an access token</b> above.</p>
+        <p class="ferpa" id="no-browser" hidden>Signing in needs <b>Google Chrome</b> or <b>Microsoft Edge</b>,
+          and neither was found on this computer. Install Chrome from google.com/chrome and reopen this app.</p>
         <p class="fine">The app never sees your password. It only uses your signed-in session to save your courses,
           and forgets it when you quit.</p>
       </div>
-
-      <div id="panel-token" hidden>
-      <div class="howto">
-        <div id="howto-request" hidden>
-          <p><strong>First, request an access token</strong> &mdash; a code that lets this app see your courses.
-            Faculty can't create these themselves at UCF, so you ask for one through a short form.</p>
-          <p class="urgent" id="request-note"></p>
-          <ol>
-            <li><button type="button" class="link" id="open-request-form">Open the access token request form</button>
-              (UCF's ServiceNow site; sign in with your NID). It opens in a new tab.</li>
-            <li>Ask for a <b>Canvas access token</b>. In the description box, paste this explanation:
-              <textarea id="request-text" readonly rows="9" aria-label="Explanation to paste into the request form"></textarea>
-              <button type="button" class="small" id="copy-request">Copy this text</button>
-              <span class="copied" id="copied" aria-live="polite"></span></li>
-            <li>When your request is approved, follow UCF's instructions to get your token, then paste it below.</li>
-          </ol>
-        </div>
-        <details id="self-details">
-          <summary id="self-summary">Already allowed to create your own token?</summary>
-          <ol>
-            <li><button type="button" class="link" id="open-settings">Open your Canvas settings page</button> (it opens in a new tab).</li>
-            <li>Scroll down to <b>Approved Integrations</b> and click <b>+ New Access Token</b>.</li>
-            <li>For <b>Purpose</b>, type <i>Course backup</i>. You can set the expiration to a week from today. Click <b>Generate Token</b>.</li>
-            <li>Copy the long code Canvas shows you (it's only shown once) and paste it below.</li>
-          </ol>
-        </details>
-      </div>
-
-      <label class="field" for="token">Access token</label>
-      <div class="row">
-        <input type="password" id="token" autocomplete="off" spellcheck="false" placeholder="Paste the code here">
-        <button type="button" id="toggle-token" aria-pressed="false">Show</button>
-      </div>
-      <button type="button" class="primary big" id="connect">Connect</button>
-      <p class="error" id="connect-error" role="alert"></p>
-      <p class="fine">The token stays on this computer and is forgotten when you quit this app.
-        It's only sent to your Canvas site. When you've finished, delete it in Canvas under Account &rsaquo; Settings &rsaquo; Approved Integrations.</p>
-      </div>
     </div>
     <div id="connected" class="connected" hidden>
-      Connected as <b id="user-name"></b> on <span id="user-site"></span><span id="user-via"></span>.
+      Connected as <b id="user-name"></b> on <span id="user-site"></span>.
       <button type="button" class="link" id="disconnect">Use a different account</button>
     </div>
   </section>
@@ -325,46 +260,6 @@
   }
 
   // ---- step 1: connect ----
-  $("toggle-token").addEventListener("click", () => {
-    const show = $("token").type === "password";
-    $("token").type = show ? "text" : "password";
-    $("toggle-token").textContent = show ? "Hide" : "Show";
-    $("toggle-token").setAttribute("aria-pressed", String(show));
-  });
-  $("open-settings").addEventListener("click", () => {
-    const base = normalizeUrl($("canvas-url").value);
-    if (!base) { $("connect-error").textContent = "Enter your Canvas web address first."; return; }
-    window.open(base + "/profile/settings", "_blank", "noopener");
-  });
-  // UCF-style sites need a token request; other Canvas sites show the self-service steps.
-  function updateTokenHelp() {
-    const tr = state.info && state.info.token_request;
-    const base = normalizeUrl($("canvas-url").value);
-    const needsRequest = !!(tr && tr.site && base && new URL(base).host.toLowerCase() === tr.site.toLowerCase());
-    $("howto-request").hidden = !needsRequest;
-    $("self-details").open = !needsRequest;
-    $("self-summary").textContent = needsRequest ? "Already allowed to create your own token?" : "How to get an access token";
-  }
-  $("canvas-url").addEventListener("input", updateTokenHelp);
-  $("open-request-form").addEventListener("click", () => {
-    window.open(state.info.token_request.url, "_blank", "noopener");
-  });
-  $("copy-request").addEventListener("click", async () => {
-    const box = $("request-text");
-    try { await navigator.clipboard.writeText(box.value); }
-    catch (e) { box.focus(); box.select(); try { document.execCommand("copy"); } catch (e2) {} }
-    $("copied").textContent = "Copied";
-    setTimeout(() => { $("copied").textContent = ""; }, 4000);
-  });
-
-  // ---- choosing how to connect ----
-  function currentMethod() { return document.querySelector('input[name="method"]:checked').value; }
-  function showMethod() {
-    const m = currentMethod();
-    $("panel-browser").hidden = m !== "browser";
-    $("panel-token").hidden = m !== "token";
-  }
-  document.querySelectorAll('input[name="method"]').forEach(r => r.addEventListener("change", showMethod));
   function siteHost() { const b = normalizeUrl($("canvas-url").value); return b ? new URL(b).host : "Canvas"; }
   function updateSigninLabel() { $("browser-signin").textContent = `Sign in to ${siteHost()}`; }
   $("canvas-url").addEventListener("input", updateSigninLabel);
@@ -394,7 +289,7 @@
           $("signin-again-status").textContent = "";
           try { localStorage.setItem("ccb-canvas-url", st.canvas_url); } catch (e) {}
           const firstTime = !state.connectedSite || state.connectedSite !== st.canvas_url || !state.courses.length;
-          showConnected(st.user, st.canvas_url, "browser");
+          showConnected(st.user, st.canvas_url);
           if (firstTime) loadCourses();
           pollStatus();
         } else if (st.state === "failed") {
@@ -407,32 +302,10 @@
   $("signin-again").addEventListener("click", () => startBrowserLogin(true));
   $("signin-cancel").addEventListener("click", () => api("/api/browser-login/cancel", {}).catch(() => {}));
 
-  $("token").addEventListener("keydown", (e) => { if (e.key === "Enter") connect(); });
-  $("connect").addEventListener("click", connect);
-
-  async function connect() {
-    $("connect-error").textContent = "";
-    const token = $("token").value.trim();
-    if (!token) { $("connect-error").textContent = "Paste your access token first."; $("token").focus(); return; }
-    $("connect").disabled = true; $("connect").textContent = "Connecting…";
-    try {
-      const r = await api("/api/connect", { canvas_url: $("canvas-url").value, token });
-      $("token").value = "";
-      try { localStorage.setItem("ccb-canvas-url", r.canvas_url); } catch (e) {}
-      showConnected(r.user, r.canvas_url, "token");
-      loadCourses();
-    } catch (e) {
-      $("connect-error").textContent = e.message;
-    } finally {
-      $("connect").disabled = false; $("connect").textContent = "Connect";
-    }
-  }
-
-  function showConnected(user, site, via) {
+  function showConnected(user, site) {
     state.connectedSite = site;
     $("connect-form").hidden = true; $("connected").hidden = false;
     $("user-name").textContent = user.name; $("user-site").textContent = site.replace(/^https?:\/\//, "");
-    $("user-via").textContent = via === "browser" ? " (signed in through your browser)" : via === "token" ? " (with an access token)" : "";
     $("num-1").textContent = "✓"; $("num-1").classList.add("done-num");
     $("step-courses").hidden = false; $("step-save").hidden = false;
   }
@@ -443,7 +316,7 @@
     $("num-1").textContent = "1"; $("num-1").classList.remove("done-num");
     $("step-courses").hidden = true; $("step-save").hidden = true;
     state.courses = []; state.selected.clear();
-    $("token").focus();
+    $("browser-signin").focus();
   });
 
   // ---- step 2: courses ----
@@ -675,7 +548,7 @@
     clearTimeout(state.polling);
     document.body.replaceChildren(el("div", { class: "stopped" },
       el("h1", { text: "Canvas Course Backup has stopped." }),
-      el("p", { text: "You can close this tab. To delete your access token, go to your Canvas settings page, find it under Approved Integrations, and click the trash icon." })));
+      el("p", { text: "You can close this tab." })));
   });
 
   // ---- startup ----
@@ -685,27 +558,18 @@
       state.info = info;
       let saved = ""; try { saved = localStorage.getItem("ccb-canvas-url") || ""; } catch (e) {}
       $("canvas-url").value = saved || info.default_canvas_url;
-      if (info.token_request) {
-        $("request-note").textContent = info.token_request.note || "";
-        $("request-note").hidden = !info.token_request.note;
-        $("request-text").value = info.token_request.text || "";
-      }
-      updateTokenHelp();
       $("folder").value = info.backup_dir;
       $("choose-folder").hidden = !info.can_pick_folder;
       $("version").textContent = `Version ${info.version}`;
       $("logpath").textContent = info.log_file;
       document.querySelectorAll(".browser-name").forEach(n => { n.textContent = info.browser || "Chrome or Edge"; });
-      if (!info.browser) {
-        $("no-browser").hidden = false; $("browser-signin").disabled = true;
-        document.querySelector('input[name="method"][value="token"]').checked = true;
-      }
-      showMethod(); updateSigninLabel();
-      if (info.connected) { showConnected(info.user, info.canvas_url, info.connected_via); loadCourses(); }
-      else $("token").focus();
+      if (!info.browser) { $("no-browser").hidden = false; $("browser-signin").disabled = true; }
+      updateSigninLabel();
+      if (info.connected) { showConnected(info.user, info.canvas_url); loadCourses(); }
+      else $("browser-signin").focus();
       pollStatus();
     } catch (e) {
-      $("connect-error").textContent = e.status === 403 ? e.message : "This page couldn't reach the app. Open Canvas Course Backup again.";
+      $("browser-error").textContent = e.status === 403 ? e.message : "This page couldn't reach the app. Open Canvas Course Backup again.";
     }
   })();
 })();

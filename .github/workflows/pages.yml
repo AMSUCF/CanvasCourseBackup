@@ -1,7 +1,7 @@
 name: Publish download page
 
 # Rebuilds the GitHub Pages download page (site/) with links to the latest release.
-# Runs when the page or the app's token-request settings change, after every release
+# Runs when the page or the app's version settings change, after every release
 # (started by the build workflow), or manually from the Actions tab.
 on:
   push:

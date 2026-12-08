@@ -1,9 +1,9 @@
 """Local web server that serves the interface and talks to Canvas for it.
 
 Security: binds to 127.0.0.1 only, checks the Host header (blocks DNS-rebinding
-attacks), and requires a per-launch secret in a custom header on every API call
-(blocks other web pages from driving the app). The Canvas token is held only in
-memory and is never written to disk or to the log.
+attacks), and requires a per-launch secret in a custom header on every request
+from the page (blocks other web pages from driving the app). The signed-in Canvas
+session is held only in memory and is never written to disk or to the log.
 """
 
 import json
@@ -14,8 +14,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import (APP_NAME, DEFAULT_CANVAS_URL, TOKEN_REQUEST_NOTE, TOKEN_REQUEST_SITE, TOKEN_REQUEST_TEXT,
-               TOKEN_REQUEST_URL, VERSION)
+from . import APP_NAME, DEFAULT_CANVAS_URL, VERSION
 from . import browser_login
 from .canvas import Canvas, CanvasError, Cancelled, normalize_base_url
 from .jobs import JobManager, already_saved, display_path
@@ -125,8 +124,6 @@ class Handler(BaseHTTPRequestHandler):
             return
         body = self._json_body()
         try:
-            if path == "/api/connect":
-                return self._connect(body)
             if path == "/api/disconnect":
                 return self._disconnect()
             if path == "/api/browser-login":
@@ -177,42 +174,13 @@ class Handler(BaseHTTPRequestHandler):
             "version": VERSION,
             "default_canvas_url": DEFAULT_CANVAS_URL,
             "connected": s.client is not None,
-            "connected_via": ("browser" if s.client.session_mode else "token") if s.client else None,
             "user": s.user,
             "browser": (browser_login.find_browser() or (None,))[0],
             "canvas_url": s.client.base if s.client else None,
             "backup_dir": display_path(s.backup_dir),
             "can_pick_folder": s.pick_folder is not None,
             "log_file": str(log_file_path()),
-            "token_request": {
-                "site": TOKEN_REQUEST_SITE,
-                "url": TOKEN_REQUEST_URL,
-                "note": TOKEN_REQUEST_NOTE,
-                "text": TOKEN_REQUEST_TEXT,
-            },
         }
-
-    def _connect(self, body):
-        if self.state.manager.active_count():
-            return self._error(409, "Wait for the current backups to finish before connecting again.")
-        client = Canvas(body.get("canvas_url") or DEFAULT_CANVAS_URL, body.get("token"))
-        try:
-            me = client.get_self()
-        except CanvasError as e:
-            if e.status == 404:
-                raise CanvasError("That address doesn't look like a Canvas site. Check the address.") from None
-            if e.status in (401, 403):
-                raise CanvasError("Canvas didn't accept that access token. Check that you copied the whole code, "
-                                  "or make a new token and try again.") from None
-            raise
-        if not isinstance(me, dict) or "id" not in me:
-            raise CanvasError("That address didn't answer like a Canvas site.")
-        self.state.client = client
-        self.state.user = {"id": me["id"], "name": me.get("name") or me.get("short_name") or "you"}
-        self.state.courses = None
-        self.state.manager.set_client(client, me["id"])
-        log.info("Connected to %s as user %s", client.base, me["id"])
-        return self._send(200, {"ok": True, "user": self.state.user, "canvas_url": client.base})
 
     def _browser_login(self, body):
         s = self.state
@@ -320,7 +288,7 @@ def _run_browser_login(s: AppState, base, cancel):
         s.login = {"state": "failed", "message": f"Signing in didn't work ({type(e).__name__}). Please try again."}
         return
     with s.lock:
-        same_person = (s.client is not None and s.client.session_mode and s.client.base == base
+        same_person = (s.client is not None and s.client.base == base
                        and s.user is not None and s.user.get("id") == me["id"])
         if same_person:
             s.client.replace_cookies(jar)  # running backups keep going with the fresh sign-in

@@ -1,11 +1,11 @@
-"""A fake Canvas server used only for testing. It imitates the parts of the
-Canvas API the app uses, plus the awkward real-world behaviour:
+"""A fake Canvas server used only for testing. It imitates the parts of
+Canvas the app uses, plus the awkward real-world behaviour:
 
 - paginated course lists (10 per page) and a one-time rate-limit response
 - concluded courses that only appear when asking for completed enrollments
 - exports that take time, report progress, or fail
-- file downloads that redirect to a *different host* which rejects any
-  Authorization header (like a pre-signed cloud-storage URL)
+- file downloads that redirect to a *different host* (like a pre-signed
+  cloud-storage URL), which must never be sent the Canvas sign-in cookies
 - a large download whose connection drops part-way the first time
 """
 
@@ -23,7 +23,6 @@ import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-TOKEN = "test-token-123"
 USER_ID = 1
 
 
@@ -50,7 +49,7 @@ class World:
         self.next_id = 5000
         self.rate_limited_once = False
         self.drop_once = set()
-        self.auth_rejected_on_filehost = 0
+        self.signin_sent_to_filehost = 0
         self.filehost_requests = 0
         self.range_requests = 0
         self.exports_started = []
@@ -63,7 +62,7 @@ class World:
         self.logins = 0
         self.csrf_ok = 0
         self.csrf_rejected = 0
-        self.session_api_calls = 0
+        self.session_calls = 0
 
         self.courses = [
             course(101, "Literary Theory", "ENG3014-15Fall", "Fall 2015", "2015-08-24T04:00:00Z", enr_state="completed"),
@@ -180,8 +179,8 @@ def make_handlers(world: World):
 
         def _json(self, code, obj, headers=None):
             body = json.dumps(obj).encode()
-            if self._session() and not self.headers.get("Authorization"):
-                body = b"while(1);" + body  # Canvas prefixes JSON for cookie-authenticated requests
+            if self._session():
+                body = b"while(1);" + body  # Canvas prefixes JSON for signed-in (cookie) requests
             self.send_response(code)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -191,10 +190,8 @@ def make_handlers(world: World):
             self.wfile.write(body)
 
         def _authed(self, write=False):
-            if self.headers.get("Authorization") == f"Bearer {TOKEN}":
-                return True
             if self._session():
-                world.session_api_calls += 1
+                world.session_calls += 1
                 if write:
                     if self.headers.get("X-CSRF-Token") != world.csrf:
                         world.csrf_rejected += 1
@@ -202,10 +199,7 @@ def make_handlers(world: World):
                         return False
                     world.csrf_ok += 1
                 return True
-            if self.headers.get("Authorization"):
-                self._json(401, {"errors": [{"message": "Invalid access token."}]})
-            else:
-                self._json(401, {"status": "unauthenticated", "errors": [{"message": "user authorization required"}]})
+            self._json(401, {"status": "unauthenticated", "errors": [{"message": "user authorization required"}]})
             return False
 
         def _html(self, code, html, headers=None):
@@ -339,8 +333,8 @@ def make_handlers(world: World):
 
         def do_GET(self):
             world.filehost_requests += 1
-            if self.headers.get("Authorization"):
-                world.auth_rejected_on_filehost += 1
+            if self.headers.get("Cookie") or self.headers.get("Authorization"):
+                world.signin_sent_to_filehost += 1
                 body = b"<Error><Code>InvalidArgument</Code><Message>Only one auth mechanism allowed</Message></Error>"
                 self.send_response(400)
                 self.send_header("Content-Type", "application/xml")
@@ -403,7 +397,8 @@ def start(workdir, big_mb=64):
     files = ThreadingHTTPServer(("127.0.0.1", 0), files_h)
     canvas.daemon_threads = files.daemon_threads = True
     world.canvas_base = f"http://127.0.0.1:{canvas.server_address[1]}"
-    world.files_base = f"http://127.0.0.1:{files.server_address[1]}"
+    # A different host name from the Canvas site, as in real life, so cookies set by one aren't sent to the other.
+    world.files_base = f"http://localhost:{files.server_address[1]}"
     for srv in (canvas, files):
         threading.Thread(target=srv.serve_forever, daemon=True).start()
     return world, canvas, files

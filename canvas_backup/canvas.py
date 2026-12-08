@@ -1,11 +1,11 @@
-"""Minimal Canvas REST API client (standard library only, plus optional trust store).
+"""Minimal Canvas client (standard library only, plus optional trust store).
 
 Design notes
-- Token-authenticated calls go straight from this program to Canvas; nothing is
-  proxied through any other server.
+- Requests go straight from this program to Canvas, using the session the user
+  signed in to (see browser_login.py); nothing is proxied through any other server.
 - File downloads from Canvas redirect to a separate file host (often a pre-signed
-  cloud-storage URL). The Authorization header must NOT follow that redirect: it
-  would leak the token and storage services reject requests that carry it.
+  cloud-storage URL). The cookie jar only sends the session back to the Canvas
+  site itself, so the sign-in never follows that redirect.
 - Downloads are streamed to disk in 1 MB chunks and resume with HTTP Range.
 """
 
@@ -63,17 +63,6 @@ def make_ssl_context():
         return ssl.create_default_context()
 
 
-class _StripAuthOnHostChange(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        new = super().redirect_request(req, fp, code, msg, headers, newurl)
-        if new is not None:
-            old_host = urllib.parse.urlsplit(req.full_url).netloc.lower()
-            new_host = urllib.parse.urlsplit(newurl).netloc.lower()
-            if old_host != new_host:
-                new.remove_header("Authorization")
-        return new
-
-
 def normalize_base_url(text):
     text = (text or "").strip()
     if not text:
@@ -108,8 +97,6 @@ def _friendly_http_error(code, body):
     if code == 401 and ("unauthenticated" in low or "authorization required" in low):
         return "Your Canvas sign-in has expired or isn't valid. Sign in again."
     if code == 401:
-        if "invalid access token" in low or "invalid_token" in low or "expired" in low:
-            return "Canvas didn't accept that access token. It may be mistyped, expired, or deleted."
         return "Canvas says your account isn't allowed to do this in this course."
     if code == 403:
         return "Canvas says your account isn't allowed to do this."
@@ -130,26 +117,19 @@ def _friendly_network_error(exc):
 
 
 class Canvas:
-    """Talks to Canvas either with an access token, or with the cookies of a browser
-    session the user signed in to (see browser_login.py)."""
+    """Talks to Canvas with the cookies of a browser session the user signed in to
+    (see browser_login.py)."""
 
-    def __init__(self, base_url, token=None, timeout=60, cookies=None):
+    def __init__(self, base_url, cookies, timeout=60):
         self.base = normalize_base_url(base_url)
-        self.token = (token or "").strip()
         self.cookies = cookies
-        if not self.token and cookies is None:
-            raise CanvasError("Please paste your Canvas access token.")
         self.timeout = timeout
-        handlers = [_StripAuthOnHostChange(), urllib.request.HTTPSHandler(context=make_ssl_context())]
-        if cookies is not None:
-            # The jar only sends cookies back to the hosts that set them, and keeps
-            # them up to date when Canvas refreshes the session.
-            handlers.append(urllib.request.HTTPCookieProcessor(cookies))
-        self.opener = urllib.request.build_opener(*handlers)
-
-    @property
-    def session_mode(self):
-        return self.cookies is not None and not self.token
+        # The jar only sends cookies back to the hosts that set them, and keeps
+        # them up to date when Canvas refreshes the session.
+        self.opener = urllib.request.build_opener(
+            urllib.request.HTTPSHandler(context=make_ssl_context()),
+            urllib.request.HTTPCookieProcessor(cookies),
+        )
 
     def replace_cookies(self, jar):
         """After the user signs in again, swap in the fresh session (jobs keep their client)."""
@@ -159,7 +139,7 @@ class Canvas:
 
     def _csrf_token(self):
         host = urllib.parse.urlsplit(self.base).hostname
-        for cookie in self.cookies or []:
+        for cookie in self.cookies:
             if cookie.name == "_csrf_token" and host and host.endswith(cookie.domain.lstrip(".")):
                 return urllib.parse.unquote(cookie.value)
         return None
@@ -180,13 +160,11 @@ class Canvas:
             url += ("&" if "?" in url else "?") + urllib.parse.urlencode(params, doseq=True)
         return url
 
-    def _open(self, url, method="GET", data=None, headers=None, auth=True, timeout=None):
+    def _open(self, url, method="GET", data=None, headers=None, timeout=None):
         req = urllib.request.Request(url, data=data, method=method)
         req.add_header("User-Agent", USER_AGENT)
-        if auth and self.token:
-            req.add_header("Authorization", f"Bearer {self.token}")
-        if self.session_mode and method not in ("GET", "HEAD"):
-            csrf = self._csrf_token()  # Canvas requires this for signed-in (cookie) requests that change things
+        if method not in ("GET", "HEAD"):
+            csrf = self._csrf_token()  # Canvas requires this for signed-in requests that change things
             if csrf:
                 req.add_header("X-CSRF-Token", csrf)
         for key, value in (headers or {}).items():

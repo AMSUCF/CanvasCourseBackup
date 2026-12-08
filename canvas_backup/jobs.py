@@ -175,7 +175,7 @@ class JobManager:
         for i in range(workers):
             threading.Thread(target=self._worker, name=f"backup-worker-{i}", daemon=True).start()
 
-    # -- public API used by the web server ---------------------------------------------
+    # -- public methods used by the web server ---------------------------------------------
 
     def set_client(self, client, user_id):
         self.client = client
@@ -266,7 +266,7 @@ class JobManager:
                 job.update(state="failed", message=str(e), can_files_only=job.export_type == "common_cartridge")
             except CanvasError as e:
                 client = self.client
-                if e.status in (401, 403) and client is not None and client.session_mode and not client.session_alive():
+                if e.status in (401, 403) and client is not None and not client.session_alive():
                     job.update(state="failed", needs_signin=True,
                                message="Your Canvas sign-in expired. Click \u201cSign in again\u201d and this course will pick up where it left off.")
                 else:

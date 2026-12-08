@@ -41,39 +41,19 @@ def main(shots):
     assert url, "".join(lines)
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+            browser = p.chromium.launch(executable_path=os.environ.get("CCB_BROWSER") or "/usr/bin/google-chrome",
+                                        args=["--no-sandbox"])
             page = browser.new_page(viewport={"width": 1100, "height": 1000}, device_scale_factor=1)
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(url)
             page.wait_for_selector("#canvas-url")
-            page.wait_for_function("document.getElementById('request-text').value.length > 0")
-            print("browser sign-in is the default:", page.is_visible("#browser-signin"), "|", page.inner_text("#browser-signin"))
+            page.wait_for_function("document.getElementById('version').textContent.length > 0")
+            print("sign-in button:", page.is_visible("#browser-signin"), "|", page.inner_text("#browser-signin"))
             page.screenshot(path=str(shots / "0-connect-browser.png"), full_page=True)
-            page.check("input[name=method][value=token]")
-            print("UCF request steps shown:", page.is_visible("#howto-request"))
-            print("self-service steps collapsed:", not page.eval_on_selector("#self-details", "d => d.open"))
-            page.context.grant_permissions(["clipboard-read", "clipboard-write"])
-            page.click("#copy-request")
-            clip = page.evaluate("navigator.clipboard.readText()")
-            print("copy button puts request text on clipboard:", clip.startswith("I am requesting a Webcourses@UCF"))
-            with page.context.expect_page() as new_tab:
-                page.click("#open-request-form")
-            print("request form opens:", new_tab.value.url)
-            new_tab.value.close()
-            page.screenshot(path=str(shots / "1-connect.png"), full_page=True)
 
+            # Sign in through the browser (headless Chrome + self-submitting fake sign-in page).
             page.fill("#canvas-url", canvas_base)
-            print("other Canvas site -> request steps hidden:", not page.is_visible("#howto-request"),
-                  "| self-service steps open:", page.eval_on_selector("#self-details", "d => d.open"))
-            page.fill("#token", "not-the-right-token")
-            page.click("#connect")
-            page.wait_for_selector("#connect-error:not(:empty)")
-            print("bad-token message:", page.inner_text("#connect-error"))
-            page.screenshot(path=str(shots / "2-bad-token.png"), full_page=False)
-
-            # Switch back and sign in through the browser instead (headless Chrome + self-submitting fake sign-in page).
-            page.check("input[name=method][value=browser]")
             page.click("#browser-signin")
             page.wait_for_selector("#signin-status:not([hidden])")
             print("sign-in status:", page.inner_text("#signin-message"))
@@ -111,7 +91,7 @@ def main(shots):
         app.wait(timeout=10)
         print("app exited with", app.returncode)
         log_text = (Path(tempfile.gettempdir()) / "canvas-course-backup-log.txt").read_text()
-        print("token appears in log file:", "test-token-123" in log_text)
+        print("sign-in cookie appears in log file:", "canvas_session" in log_text)
         print("saved:", sorted(p.name for p in (tmp / "home" / "Downloads" / "Canvas Course Backups").iterdir()))
     finally:
         for proc in (app, mock):

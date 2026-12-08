@@ -52,10 +52,6 @@
   .dl .yours { font-size: .8rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
   .meta { color: var(--muted); font-size: .92rem; }
   .notice { background: var(--accent-soft); border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
-  .urgent { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 14px; font-weight: 600; margin: 10px 0; }
-  textarea { width: 100%; font: inherit; font-size: .93rem; line-height: 1.45; padding: 10px 12px; margin: 8px 0 6px;
-             border: 1px solid #b9b6ac; border-radius: 8px; background: #fff; color: var(--ink); resize: vertical; }
-  .copied { color: var(--ok); font-weight: 600; margin-left: 8px; }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
   .cols > div { min-width: 0; }
   .pill { display: inline-block; font-size: .78rem; font-weight: 700; padding: 2px 9px; border-radius: 99px;
@@ -93,7 +89,7 @@
     </div>
     <nav class="toc" aria-label="On this page">
       <a href="#download">1. Download</a><a href="#open">2. Open it</a><a href="#use">3. Sign in &amp; back up</a>
-      <a href="#token">No Chrome or Edge?</a><a href="#help">Help</a>
+      <a href="#help">Help</a>
     </nav>
   </header>
 
@@ -180,54 +176,30 @@
       <p class="meta">Not included: videos stored in Panopto or Kaltura, which live outside Canvas. Save those from Panopto or Kaltura directly.</p>
 
       <h3>When you're done</h3>
-      <ul>
-        <li>Click <b>Quit the app</b> on the backup page, or close the small window.</li>
-        <li>If you used an access token, delete it in Canvas under <b>Account → Settings → Approved Integrations</b> (trash icon).</li>
-      </ul>
-    </section>
-
-    <section class="card" id="token">
-      <h2>No Chrome or Edge? Request an access token</h2>
-      <p>Most people don't need this. If signing in with your browser doesn't work for you (for example, if you can't
-        install Chrome or Edge), the app can use an <b>access token</b> instead. UCF faculty can't create these
-        themselves, so you request one through a short form. Approval can take a few days.</p>
-      <p class="urgent" id="token-note"></p>
-      <ol>
-        <li><a class="btn primary small" id="token-form" href="#" target="_blank" rel="noopener">Open the access token request form</a>
-          <br><span class="meta">UCF's ServiceNow site. Sign in with your NID.</span></li>
-        <li>Ask for a <b>Canvas access token</b>, and paste this into the description:
-          <textarea id="token-text" readonly rows="8" aria-label="Explanation to paste into the request"></textarea>
-          <button type="button" class="btn small" id="copy">Copy this text</button><span class="copied" id="copied" aria-live="polite"></span></li>
-        <li>When your request is approved, follow UCF's instructions to get the token. In the app, choose <b>Use an access token</b> and paste it in.</li>
-      </ol>
+      <p>Click <b>Quit the app</b> on the backup page, or close the small window.</p>
     </section>
 
     <section class="card" id="help">
       <h2>Help</h2>
       <details><summary>The sign-in window didn't open, or the app says Chrome or Edge wasn't found</summary>
-        <p>Install <a href="https://www.google.com/chrome/">Google Chrome</a>, quit Canvas Course Backup, and open it again.
-          If you can't install software on your computer, use an <a href="#token">access token</a> instead.</p></details>
+        <p>Install <a href="https://www.google.com/chrome/">Google Chrome</a>, quit Canvas Course Backup, and open it again.</p></details>
       <details><summary>"Your Canvas sign-in expired"</summary>
         <p>Long backups can outlast a Canvas sign-in. Click <b>Sign in again</b> on the backup page. Paused courses continue from where they stopped.</p></details>
-      <details><summary>"Canvas didn't accept that access token"</summary>
-        <p>Copy the whole token again, with no spaces before or after it. If it still fails, the token may have expired. Request a new one.</p></details>
       <details><summary>"Canvas couldn't package this course"</summary>
         <p>Click <b>Try again</b>. If it keeps failing, click <b>Save just the course files</b> to get your uploaded files at least.</p></details>
       <details><summary>"…isn't allowed to do this in this course"</summary>
-        <p>Your role in that course (for example TA) can't export it. Ask the instructor of record, or Webcourses@UCF Support.</p></details>
+        <p>Your role in that course (for example TA) can't export it. Ask the instructor of record.</p></details>
       <details><summary>"Your computer ran out of space"</summary>
         <p>Free up space or choose a folder on an external drive on the backup page, then click <b>Try again</b>.</p></details>
-      <details><summary>My token request hasn't been answered</summary>
-        <p>Contact Webcourses@UCF Support (407-823-0407, <a href="mailto:webcourses@ucf.edu">webcourses@ucf.edu</a>) and mention the December 17 deletion date.</p></details>
       <details><summary>Is it safe? Where does my information go?</summary>
         <p>The app runs entirely on your computer and talks only to Webcourses@UCF. You type your password into the real
-          UCF sign-in page, never into the app. The app keeps only the signed-in session (or token), in memory, and
+          UCF sign-in page, never into the app. The app keeps only the signed-in session, in memory, and
           forgets it when you quit. The sign-in window uses a temporary, separate browser profile that's deleted afterward.
           Nothing is sent anywhere else. The source code is public on GitHub.</p></details>
       <details><summary>Can I use it with another school's Canvas?</summary>
         <p>Yes. Change the Canvas web address on the first screen, then sign in with your browser as usual.</p></details>
       <details><summary>Something else went wrong</summary>
-        <p>The bottom of the backup page shows where the app's log file is. The log never contains your token.
+        <p>The bottom of the backup page shows where the app's log file is. The log never contains your password or sign-in.
           <a id="issues-link" href="#">Report the problem</a> and attach the log if you can.</p></details>
     </section>
   </main>
@@ -248,21 +220,7 @@
   const repo = data.repo || "AMSUCF/CanvasCourseBackup";
   const repoUrl = `https://github.com/${repo}`;
 
-  // Step 1: token request
-  const tr = data.token_request || {};
-  $("token-form").href = tr.url || "https://cdl.ucf.edu/support/webcourses/contact/";
-  $("token-note").textContent = tr.note || "";
-  $("token-note").hidden = !tr.note;
-  $("token-text").value = tr.text || "";
-  $("copy").addEventListener("click", async () => {
-    const box = $("token-text");
-    try { await navigator.clipboard.writeText(box.value); }
-    catch (e) { box.focus(); box.select(); try { document.execCommand("copy"); } catch (e2) {} }
-    $("copied").textContent = "Copied";
-    setTimeout(() => { $("copied").textContent = ""; }, 4000);
-  });
-
-  // Step 2: downloads
+  // Step 1: downloads
   const fmtSize = (b) => b ? `${(b / 1048576).toFixed(0)} MB download` : "";
   const rel = data.release;
   const latest = (name) => `${repoUrl}/releases/latest/download/${name}`;
@@ -278,7 +236,7 @@
     $("release-line").append(all);
   } else {
     for (const id of ["mac-link", "win-link"]) { $(id).setAttribute("aria-disabled", "true"); $(id).textContent = "Coming soon"; }
-    $("release-line").textContent = "The download files are being prepared. Check back soon. In the meantime, request your access token (step 1).";
+    $("release-line").textContent = "The download files are being prepared. Check back soon.";
   }
 
   // Highlight the visitor's computer; flag phones and tablets.

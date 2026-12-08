@@ -1,4 +1,4 @@
-"""Sign in to Canvas through the user's own Chrome or Edge, without an access token.
+"""Sign in to Canvas through the user's own Chrome or Edge.
 
 How it works
 1. Open the user's installed Chrome or Edge in a brand-new, temporary profile (so it
@@ -6,8 +6,8 @@ How it works
    Webcourses/UCF sign-in pages.
 2. The user signs in as they always do (NID, multi-factor).
 3. Through the browser's built-in DevTools protocol (the same interface Playwright and
-   Puppeteer use) the app reads the signed-in session cookies, checks they work with
-   the Canvas API, then closes the window and deletes the temporary profile.
+   Puppeteer use) the app reads the signed-in session cookies, checks that Canvas
+   accepts them, then closes the window and deletes the temporary profile.
 4. The export engine uses those cookies exactly as Canvas's own web pages do,
    including the CSRF header Canvas requires when starting an export.
 
@@ -135,8 +135,8 @@ def sign_in(base_url, status=lambda state, message: None, cancel: threading.Even
     found = find_browser()
     if not found:
         raise BrowserLoginError(
-            "Signing in this way needs Google Chrome or Microsoft Edge, and neither was found on this computer. "
-            "Install Google Chrome (google.com/chrome) and try again, or connect with an access token instead."
+            "Signing in needs Google Chrome or Microsoft Edge, and neither was found on this computer. "
+            "Install Google Chrome (google.com/chrome) and try again."
         )
     browser_name, browser_path = found
     profile = tempfile.mkdtemp(prefix="ccb-signin-")

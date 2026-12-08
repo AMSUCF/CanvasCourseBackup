@@ -3,8 +3,7 @@
     python site/build_site.py OUTPUT_DIR [RELEASE_JSON]
 
 RELEASE_JSON is the output of `gh api repos/OWNER/REPO/releases/latest` (or "{}" when
-there is no release yet). Token-request settings come from canvas_backup/__init__.py so
-the page and the app always say the same thing.
+there is no release yet). The version number comes from canvas_backup/__init__.py.
 """
 
 import ast
@@ -47,11 +46,6 @@ def main():
         "repo": os.environ.get("GITHUB_REPOSITORY", "AMSUCF/CanvasCourseBackup"),
         "app_version": settings.get("VERSION"),
         "release": None,
-        "token_request": {
-            "url": settings.get("TOKEN_REQUEST_URL"),
-            "note": settings.get("TOKEN_REQUEST_NOTE"),
-            "text": settings.get("TOKEN_REQUEST_TEXT"),
-        },
     }
     if release.get("tag_name") and (MAC_ASSET in assets or WIN_ASSET in assets):
         mac, win = assets.get(MAC_ASSET, {}), assets.get(WIN_ASSET, {})

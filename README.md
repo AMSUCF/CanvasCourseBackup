@@ -77,49 +77,23 @@ To look inside an `.imscc` file without Canvas, copy it and rename the copy to e
 
 **Not included:** Videos stored in Panopto or Kaltura live outside Canvas. Save those from Panopto or Kaltura directly.
 
-## No Chrome or Edge? Use an access token instead
-
-Most people don't need this. If you can't sign in with your browser (for example, you can't install Chrome or Edge),
-the app can use an *access token* instead. UCF faculty can't create these themselves, so you request one:
-
-1. Open the **[access token request form](https://cdl.ucf.edu/support/webcourses/contact/)** on UCF's ServiceNow
-   site and sign in with your NID.
-2. Ask for a **Canvas access token**, and paste this into the description:
-
-   > I am requesting a Webcourses@UCF (Canvas) API access token so I can export my old courses before they
-   > are deleted under the Webcourses@UCF course retention and deletion process (first deletion: December 17, 2026).
-   > I will use the token only with Canvas Course Backup, a program that runs on my own computer and connects
-   > only to webcourses.ucf.edu, to download course exports (and, where needed, grades and student submissions)
-   > for courses I taught. A short expiration, such as 30 days, is fine. I will delete the token when my exports
-   > are complete.
-
-3. When your request is approved, follow UCF's instructions to get your token. In the app, choose
-   **Use an access token** and paste it in.
-
-The app shows this same form link and text, with a **Copy** button, under **Use an access token**.
-
 ## When you're done
 
-- Click **Quit the app** on the page, or close the small window.
-- If you used an access token, delete it when your exports are finished: go to Canvas **Account → Settings →
-  Approved Integrations** and click the trash icon next to it, or ask Webcourses@UCF Support to remove it.
+Click **Quit the app** on the page, or close the small window.
 
 ## If something goes wrong
 
 | You see | What to do |
 |---|---|
-| The app says Chrome or Edge wasn't found | Install [Google Chrome](https://www.google.com/chrome/), then quit and reopen the app. Or use an access token (below). |
+| The app says Chrome or Edge wasn't found | Install [Google Chrome](https://www.google.com/chrome/), then quit and reopen the app. |
 | *Your Canvas sign-in expired* | Click **Sign in again** on the backup page. Paused courses continue where they stopped. |
 | The sign-in window closed before you finished | Click the sign-in button again. |
-| *Canvas didn't accept that access token* | Copy the whole code again, or make a new token. |
 | *Canvas couldn't package this course* | Click **Try again**. If it keeps failing, click **Save just the course files**. |
-| *…isn't allowed to do this in this course* | Your role in that course (for example TA) can't export it. Ask the instructor of record or Webcourses@UCF Support. |
+| *…isn't allowed to do this in this course* | Your role in that course (for example TA) can't export it. Ask the instructor of record. |
 | *Your computer ran out of space* | Free up space, or choose a folder on an external drive, then click **Try again**. |
 | A download keeps stopping | Check your internet connection and click **Try again**. It resumes instead of starting over. |
-| No **+ New Access Token** button in Canvas | That's expected at UCF. Sign in with your browser, or use the token request form. |
-| Your token request hasn't been answered | Contact Webcourses@UCF Support (407-823-0407, webcourses@ucf.edu) and mention the deletion deadline. |
 
-The page footer shows where the app's log file is. The log never contains your token. Sending it to whoever
+The page footer shows where the app's log file is. The log never contains your password or sign-in. Sending it to whoever
 gave you this app helps them fix problems.
 
 ## Privacy
@@ -128,6 +102,6 @@ gave you this app helps them fix problems.
 - When you sign in with your browser, you type your password into the real UCF sign-in page, not into the app. The
   sign-in window uses a temporary, separate browser profile, which is deleted once you're signed in. Your normal
   browser and its saved passwords aren't touched.
-- The app keeps your signed-in session (or token) in memory only, never saved to disk, and forgets it when you quit.
+- The app keeps your signed-in session in memory only, never saved to disk, and forgets it when you quit.
 - Grades and submissions are student records protected by FERPA. Keep them on secure,
   university-approved storage and delete them when you no longer need them.
